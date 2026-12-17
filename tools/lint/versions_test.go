@@ -25,7 +25,7 @@ func TestVersionsLoadUnifiedTools(t *testing.T) {
 	versions, err := toolchain.Load(root)
 	require.NoError(t, err)
 	require.Equal(t, map[string]string{
-		"go":                                   "1.27.4",
+		"go":                                   "1.27.5",
 		"golangci-lint":                        "2.15.0",
 		"actionlint":                           "1.7.12",
 		"goreleaser":                           "2.19.0",
@@ -34,7 +34,6 @@ func TestVersionsLoadUnifiedTools(t *testing.T) {
 		"node":                                 "26.13.0",
 		"python":                               "3.15.2",
 		"uv":                                   "0.13.7",
-		"taplo":                                "0.10.0",
 		"go:golang.org/x/tools/gopls":          "0.24.0",
 	}, versions.Tools)
 	require.NoError(t, checkVersions(root))
@@ -97,13 +96,13 @@ func TestVersionsRequireTaskVariableBindings(t *testing.T) {
 	}
 }
 
-func TestVersionsRejectCIMismatch(t *testing.T) {
+func TestVersionsRejectWorkflowMismatch(t *testing.T) {
 	root := versionFixture(t)
-	path := filepath.Join(root, ".github/workflows/ci.yml")
+	path := filepath.Join(root, ".github/workflows/release.yml")
 	//nolint:gosec // G304：路径仅来自当前测试创建的临时项目，不读取用户文件。
 	data, err := os.ReadFile(path)
 	require.NoError(t, err)
-	//nolint:gosec // G703：只修改临时 fixture 的固定 CI 配置，用于验证版本不一致。
+	//nolint:gosec // G703：只修改临时 fixture 的固定工作流配置，用于验证版本不一致。
 	require.NoError(
 		t,
 		os.WriteFile(
@@ -112,7 +111,7 @@ func TestVersionsRejectCIMismatch(t *testing.T) {
 			0o600,
 		),
 	)
-	require.ErrorContains(t, checkVersions(root), "CI mise 版本不一致")
+	require.ErrorContains(t, checkVersions(root), "工作流 mise 版本不一致")
 }
 
 func TestHistoricalVersionTextIsNotCurrentDeclaration(t *testing.T) {
@@ -132,8 +131,8 @@ func TestHistoricalVersionTextIsNotCurrentDeclaration(t *testing.T) {
 		os.WriteFile(
 			file,
 			[]byte(
-				regexp.MustCompile(`(?m)(\|\s*Go\s*\|\s*)1\.27\.4(\s*\|)`).
-					ReplaceAllString(string(data), "${1}1.27.40${2}"),
+				regexp.MustCompile(`(?m)(\|\s*Go\s*\|\s*)1\.27\.5(\s*\|)`).
+					ReplaceAllString(string(data), "${1}1.27.50${2}"),
 			),
 			0o600,
 		),
@@ -148,14 +147,14 @@ func TestVersionsGoToolchain(t *testing.T) {
 		toolchain string
 		wantError bool
 	}{
-		{name: "implicit-matching", minimum: "1.27.4"},
-		{name: "explicit-matching", minimum: "1.27.4", toolchain: "go1.27.4"},
-		{name: "explicit-newer-than-minimum", minimum: "1.27.0", toolchain: "go1.27.4"},
+		{name: "implicit-matching", minimum: "1.27.5"},
+		{name: "explicit-matching", minimum: "1.27.5", toolchain: "go1.27.5"},
+		{name: "explicit-newer-than-minimum", minimum: "1.27.0", toolchain: "go1.27.5"},
 		{name: "implicit-mismatching", minimum: "1.27.0", wantError: true},
-		{name: "explicit-mismatching", minimum: "1.27.4", toolchain: "go1.27.5", wantError: true},
-		{name: "minimum-too-new", minimum: "1.27.5", toolchain: "go1.27.4", wantError: true},
-		{name: "minimum-different-series", minimum: "1.26.0", toolchain: "go1.27.4", wantError: true},
-		{name: "missing-minimum", toolchain: "go1.27.4", wantError: true},
+		{name: "explicit-mismatching", minimum: "1.27.5", toolchain: "go1.27.6", wantError: true},
+		{name: "minimum-too-new", minimum: "1.27.6", toolchain: "go1.27.5", wantError: true},
+		{name: "minimum-different-series", minimum: "1.26.0", toolchain: "go1.27.5", wantError: true},
+		{name: "missing-minimum", toolchain: "go1.27.5", wantError: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -181,7 +180,7 @@ func TestVersionsGoToolchain(t *testing.T) {
 func versionFixture(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
-	for _, name := range []string{"mise.toml", "go.mod", "README.md", "AGENTS.md", ".github/workflows/ci.yml", ".github/workflows/release.yml"} {
+	for _, name := range []string{"mise.toml", "go.mod", "README.md", "AGENTS.md", ".github/workflows/release.yml"} {
 		dest := filepath.Join(root, name)
 		//nolint:gosec // G301：临时测试目录或可执行 fixture 明确模拟项目文件权限，不保存用户数据。
 		require.NoError(t, os.MkdirAll(filepath.Dir(dest), 0o755))

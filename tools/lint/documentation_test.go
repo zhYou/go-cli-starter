@@ -72,7 +72,7 @@ func TestCheckPackageDocumentation(t *testing.T) {
 		}, "缺少 doc.go"},
 		{"invalid syntax", map[string]string{"feature.go": "package\n"}, "feature.go"},
 		{"ignored directories", map[string]string{
-			".worktrees/task/invalid.go":     "invalid",
+			".cache/task/invalid.go":         "invalid",
 			".git/invalid.go":                "invalid",
 			"_scratch/invalid.go":            "invalid",
 			"vendor/invalid.go":              "invalid",

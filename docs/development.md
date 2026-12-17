@@ -13,12 +13,11 @@ npx、uvx 可按固定版本下载并在外部缓存准备工具环境；不生�
 检查不改写源码和配置，下载失败保留非零退出；缓存命中不跳过检查。
 
 `mise.toml` 的 `[tools]` 固定运行时、Go 和原生工具，`[vars]` 固定按需执行工具及插件版本；禁止 latest 和版本范围。
-setup 只安装 mise 工具并下载 Go 模块，不强制预热 npx/uvx 或语言服务。mise、Git、gh、Codex、OpenCode、RTK 和 Matt Pocock skills 由用户维护。
+setup 只安装 mise 工具并下载 Go 模块，不强制预热 npx/uvx。mise、Git、gh 由用户维护。
 doctor 要求 Git 可用、mise 达到最低版本、mise 工具及运行环境版本准确，并确认 npx、uvx 入口存在。
-它不扫描 npm/Python 包缓存，不通过逐包版本探测触发安装；工具功能由实际 task 验收。gh、Codex、OpenCode、RTK 仅报告状态，
-缺失、执行失败、超时或截断不影响结果，不检查认证或固定版本。Matt Pocock skills 以会话技能列表为准。
-基础检查无需 Codex、OpenCode、RTK 或 Matt Pocock skills；Serena、Graphify MCP 的真实验收独立运行。
-OpenCode 使用自身用户级技能发现机制；项目不安装、复制或探测具体路径。
+它不扫描 npm/Python 包缓存，不通过逐包版本探测触发安装；工具功能由实际 task 验收。gh 仅报告状态，
+缺失、执行失败、超时或截断不影响结果，不检查认证或固定版本。
+基础检查不依赖用户级开发客户端或技能。
 
 开发 doctor 最多四项并行，每项三秒、每流 2 KiB；govulncheck 核对本地构建来源和版本并执行 `-h`，不访问漏洞库。
 真正联网扫描使用 `mise exec -- govulncheck ./...`，数据库访问失败同样失败。
@@ -42,8 +41,8 @@ mise 聚合流程，领域 Go 入口只处理各自能力；参数不足、未�
 | `mise run lint:text`                                         | 只读检查 JSON、XML、TOML、Markdown、YAML 的格式、语法及规则                    |
 | `mise run lint:workflow`                                     | 检查 GitHub Actions 工作流的语法、表达式、上下文与任务依赖；纳入 lint 和 check |
 | `mise run lint:syntax`                                       | 用现成 CLI 检查 JSON、XML、TOML 语法和重复键                                   |
-| `mise run lint`                                              | 只读检查格式、双语消息、应用及客户端配置、包文档、源码风格、版本声明和静态规则 |
-| `mise run lint:i18n` / `lint:config` / `lint:opencode`       | 校验双语消息、受管应用配置 / OpenCode MCP 与权限边界；均纳入 lint 和 check     |
+| `mise run lint`                                              | 只读检查格式、双语消息、应用配置、包文档、源码风格、版本声明和静态规则         |
+| `mise run lint:i18n` / `lint:config`                         | 校验双语消息 / 受管应用配置；均纳入 lint 和 check                              |
 | `mise run lint:style`                                        | 检查具名和匿名结构体字段逐项声明；纳入 lint 和 check                           |
 | `mise run lint:doc`                                          | 检查正式 Go 包的 doc.go 与包说明位置；纳入 lint 和 check                       |
 | `mise run lint:test`                                         | 用真实 fixture 测试静态规则自身；仅纳入 check                                  |
@@ -52,12 +51,7 @@ mise 聚合流程，领域 Go 入口只处理各自能力；参数不足、未�
 | `mise run template:check`                                    | 在临时副本中验证改名、lint、测试、构建、安装和发布配置                         |
 | `mise run template:init --module <模块路径> --name <命令名>` | 初始化模板身份                                                                 |
 | `mise run contract:check` / `contract:update`                | 检查 / 显式更新机器契约                                                        |
-| `mise run lint:versions`                                     | 检查工具、模块、CI 和文档版本一致性                                            |
-| `mise run mcp:check`                                         | 验收两客户端 Serena context、六后端、Graphify 及同连接 worktree 隔离           |
-| `mise run mcp:serve:opencode`                                | 以 `ide` context 启动绑定当前 checkout 的 OpenCode Serena MCP                  |
-| `mise run graphify -- <参数...>`                             | 运行固定版本 Graphify CLI，透传上游参数和退出码                                |
-| `mise run graphify:build` / `graphify:update`                | 构建 / 增量更新当前 checkout 的本地代码图，无需模型或 API Key                  |
-| `mise run graphify:serve`                                    | 启动 Graphify MCP，查询显式传当前 checkout 的绝对 `project_path`               |
+| `mise run lint:versions`                                     | 检查工具、模块、工作流和文档版本一致性                                         |
 | `mise run release:verify`                                    | 验证发布归档，并隔离安装宿主程序                                               |
 
 直接调用纳管工具无需 shell 激活；以下直接工具命令也可用于针对性验证：
@@ -74,7 +68,7 @@ mise 聚合流程，领域 Go 入口只处理各自能力；参数不足、未�
 | `mise exec -- goreleaser check`                                      | 验证发布配置，需要 Git remote             |
 | `mise exec -- goreleaser release --snapshot --clean --parallelism 2` | 本地构建全部发布压缩包，不发布            |
 
-Linux CI 另执行五秒 argv fuzz 和没有性能门槛的 benchmark：
+Linux 上另执行五秒 argv fuzz 和没有性能门槛的 benchmark：
 
 ```sh
 mise exec -- go test ./internal/app/cli -run=^$ -fuzz=FuzzArgv -fuzztime=5s
@@ -126,7 +120,7 @@ JSON、XML、TOML 的语法由 pre-commit-hooks 包的 `check-json`、`check-xml
 | `tools/doctor/`、`tools/build/`                             | 环境探测、本地构建                                                                   |
 | `tools/lint/`                                               | 消息、配置、包文档、版本声明检查和规则自测                                           |
 | `tools/contract/`、`tools/template/`                        | 契约维护、模板初始化与隔离副本验收                                                   |
-| `tools/mcp/`、`tools/release/`                              | MCP 连接、发布归档与宿主安装验收                                                     |
+| `tools/release/`                                            | 发布归档与宿主安装验收                                                               |
 | `tools/internal/`                                           | 工具私有共享实现：模板事务、契约比较、工具版本、二进制验收、进程调用与 fixture       |
 | `configs/`、`test/integration/`、`test/testdata/contracts/` | 配置示例、真实进程脚本、共享契约基线                                                 |
 
@@ -220,88 +214,33 @@ bin/dist、生成代码和外部 `*_test` 包不受约束；普通 `*_test.go` �
 
 先阅读[设计指南](design-guidelines.md)对应场景，编辑期间运行针对性检查；交付前按下表选择最终验证。
 分类按实际影响判断：纯文字是说明和规则表述，不包括工具配置、版本表、模板身份或可执行示例。
-多类改动取并集；完整 check 已覆盖的任务无需再单独执行。此表只调整本地要求，CI 和发布门禁保持完整。
+多类改动取并集；完整 check 已覆盖的任务无需再单独执行。此表只调整本地要求，工作流和发布门禁保持完整。
 
-| 改动                                          | 必需验证                                                                                                                                          |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 纯文字、协作规则                              | 格式化本次修改的文本，运行 `mise run lint:text`、`git diff --check`，核对本地链接、标题锚点及内容与实现一致性；无需 Go 格式化、全量 check 或 race |
-| 受检版本表、工具声明格式                      | `mise run lint:versions`；工具或模块实质变更还须运行完整 check，并按 Go/依赖、MCP、打包与发布的影响补充对应验证                                   |
-| 文档中的模板身份或可执行示例                  | 身份和受管文件变更运行 `mise run template:check`；修改示例时验证对应入口、参数或 API，执行时隔离应用 HOME                                         |
-| Go 代码、测试、依赖、应用配置                 | 格式化受影响的 Go 文件，运行针对性测试、`mise run check`；支持的宿主运行 `mise exec -- go test -race ./...`                                       |
-| GitHub Actions、CI 缓存的工具安装或作业结构   | `mise run lint:workflow`、`mise run lint:versions`、`git diff --check`；行为变化须在 PR 或手动运行中核对实际作业与缓存命中                        |
-| MCP 配置、验收工具或影响 MCP 的 Go/gopls 升级 | 增加 `mise run mcp:check`；Codex 核对 `codex mcp list`，OpenCode 核对 `opencode debug config`、`opencode mcp list` 并验证真实工具调用             |
-| 打包与发布流程                                | 按[发布验收](maintenance.md#升级和发布)完成 snapshot、release:verify 及发布前检查                                                                 |
+| 改动                                            | 必需验证                                                                                                                                          |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 纯文字、协作规则                                | 格式化本次修改的文本，运行 `mise run lint:text`、`git diff --check`，核对本地链接、标题锚点及内容与实现一致性；无需 Go 格式化、全量 check 或 race |
+| 受检版本表、工具声明格式                        | `mise run lint:versions`；工具或模块实质变更还须运行完整 check，并按 Go/依赖、打包与发布的影响补充对应验证                                        |
+| 文档中的模板身份或可执行示例                    | 身份和受管文件变更运行 `mise run template:check`；修改示例时验证对应入口、参数或 API，执行时隔离应用 HOME                                         |
+| Go 代码、测试、依赖、应用配置                   | 格式化受影响的 Go 文件，运行针对性测试、`mise run check`；支持的宿主运行 `mise exec -- go test -race ./...`                                       |
+| GitHub Actions 工作流或缓存的工具安装与作业结构 | `mise run lint:workflow`、`mise run lint:versions`、`git diff --check`；行为变化须在 PR 或手动运行中核对实际作业与缓存命中                        |
+| 打包与发布流程                                  | 按[发布验收](maintenance.md#升级和发布)完成 snapshot、release:verify 及发布前检查                                                                 |
 
-消息和配置编辑期间分别可用 `lint:i18n`、`lint:config`、`lint:opencode` 快速反馈；它们及 `lint:doc`、`lint:style`、`lint:versions`、
-`lint:test`、`template:check`、`contract:check` 已由完整 check 覆盖。MCP、漏洞扫描、发布验收及其他 OS 原生运行独立执行。
+消息和配置编辑期间分别可用 `lint:i18n`、`lint:config` 快速反馈；它们及 `lint:doc`、`lint:style`、`lint:versions`、
+`lint:test`、`template:check`、`contract:check` 已由完整 check 覆盖。漏洞扫描、发布验收及其他 OS 原生运行独立执行。
 只格式化授权的 Go 文件或目录，例如 `mise exec -- golangci-lint fmt --color=never internal/app/cli/greet.go`。
 无法执行的检查说明原因，不把配置存在、启动成功或 mock 当作真实验收。
 
-### Serena 查询与 Go CLI 补充
+### Go 工具与检索
 
-项目分别通过 `mise run mcp:serve` 和 `mise run mcp:serve:opencode` 启动同一固定版本 uvx Serena 的 Codex 与
-OpenCode context。它使用独立 Python 3.14.10、LSP 后端和独立工具接口，
-关闭 web dashboard、自动打开浏览器和 GUI 日志窗口；首次使用可在外部缓存下载运行环境与后台依赖。
-两个客户端启动超时均配置为 300 秒、工具调用为 180 秒；独立 mcp:check 总超时为 10 分钟。
-
-项目工作区为根目录 `.`，配置启用 go、typescript、json、yaml、toml、markdown；JavaScript/CommonJS 由 typescript 服务处理。
-后台依赖为 gopls 0.24.0、TypeScript 5.9.3、typescript-language-server 5.1.3、vscode-json-languageserver 1.3.4、
-yaml-language-server 1.19.2、Taplo 0.10.0 和 Marksman 2024-12-18。gopls、Taplo 与 Node.js 由 mise 提供；
-其余后台依赖沿用固定 Serena 版本的内置准确版本，由 Serena 在外部缓存按需准备，不新增禁止安装或强制预热层。
-Taplo 纳入 mise 可避免 Serena 将 PATH 中未配置的旧 shim 误认为可用后台程序。
-
-首次读取 `initial_instructions` 并取得 session 信息。Codex context 创建、切换或恢复 worktree 后，
-先用绝对路径调用 `activate_project` 并核对根目录。OpenCode 使用 `ide` context 和 `single_project`，
-MCP 从目标 checkout 启动，启动后通过 `initial_instructions` 中的绝对项目路径核对上下文，不能再切换项目。
-共享项目名不能证明 checkout 身份。
-六种语言各按后端实际能力提供符号与结构查询；JSON 不承诺跨文件引用。
-隐藏配置、文档、CI 和故障夹具均纳入项目；普通文本、go.mod、go.sum 和 txtar 可通过非代码文本检索和客户端文件操作处理。
-遵循 Git 忽略规则，排除构建产物、缓存和嵌套 worktree；Serena 项目配置提交，memory、日志、缓存及本地覆盖不提交。
-
-Go 专用能力和 Serena 未支持的操作使用当前 checkout 的 gopls CLI，例如 `mise exec -- gopls call_hierarchy <位置>`、
+Go 专用能力使用当前 checkout 的 gopls CLI，例如 `mise exec -- gopls call_hierarchy <位置>`、
 `mise exec -- gopls codeaction <位置>`、`mise exec -- gopls check <文件...>`。
-包 API、测试、漏洞检查继续使用 Go、现有 task 和 govulncheck。Serena 不可用时可使用 CLI，并报告限制；
+包 API、测试、漏洞检查继续使用 Go、现有 task 和 govulncheck；gopls 不可用时可使用 Go CLI，并报告限制。
 不得使用其他 checkout 的结果证明当前改动正确。同一 checkout 串行修改。
-MCP 集成变更必须通过真实 mcp:check：Codex context 验证六后端、引用/重命名/诊断及同连接新建 worktree，
-OpenCode context 验证 `ide` context、启动目录绑定和代表性符号查询，Graphify 继续验证代码图；
-真实 OpenCode 客户端仍须在本地会话中验证 MCP 与权限；冷目录首次 `mcp list` 应按
-[上游竞态](https://github.com/anomalyco/opencode/issues/63722)等待服务就绪后重试，`pending` 表示配置已加载而非连接失败。
-CLI 回退不能代替验收。
 
-### Graphify 与工具分工
-
-[Graphify](https://github.com/Graphify-Labs/graphify) 的官方包名为 `graphifyy`。项目通过固定版本 uvx 和独立 Python 3.14.10 运行，
-不使用项目 Python 3.15；`.codex/config.toml` 和 `.opencode/opencode.json` 复用 `graphify:serve`，
-启动和调用超时与各自 Serena 配置一致。两项 MCP 在受信任项目中默认启用；Codex 使用 README 的单次关闭参数时，
-不自动重新开启服务。OpenCode V2.3.2 在 Windows 的项目级 MCP 受上游缺陷限制。用户级配置不由项目修改。
-
-```sh
-mise run graphify:build
-mise run graphify -- query "Greet" --budget 1000
-mise run graphify:update
-```
-
-`graphify:build` 使用 `extract . --code-only`，`graphify:update` 使用本地增量更新，不调用模型。
-需要其他 CLI 能力时通过 `mise run graphify -- <参数...>` 调用；参数、输出及退出码沿用固定上游版本，未匹配节点为 4、名称歧义为 3。
-不安装用户 Skill、Git hooks 或 watcher，不配置语义提取后端；CLI 与 MCP 均设置 `GRAPHIFY_NO_AUTO_REFRESH=1`，禁用上游对用户 Skill 的自动刷新。
-
-索引固定在当前 checkout 的 `graphify-out/`，不提交或复制到新项目。扫描遵循 Git 忽略规则，`.graphifyignore` 额外排除 `testdata` 夹具，普通测试保留。
-首次需要图时建图，切换 checkout 或修改代码后再次依赖图结论前增量更新；仅比较图的提交与 HEAD 不能发现未提交改动。
-服务启动不自动建图；无图或坏图时查询返回错误，修复后同一连接可继续使用。每次 MCP 调用都传当前 checkout 的绝对 `project_path`，不依赖启动目录或项目名称。
-坏图恢复时先保留排查所需的损坏索引，再移除 `graphify-out/graph.json` 并运行 `graphify:build`；固定版本的 `--force` 仍会读取旧图，不能绕过损坏文件。
-
-| 任务                        | 首选工具                  | 不可用时的处理                                        |
-| --------------------------- | ------------------------- | ----------------------------------------------------- |
-| 架构关系、初步影响范围      | Graphify MCP              | 使用 Graphify CLI；图不可用时用源码工具并说明限制     |
-| 符号、引用和结构化修改      | Serena                    | Go 使用当前 checkout 的 gopls；其他修改核对源码和检查 |
-| Go 专用诊断、代码操作及验证 | gopls、Go 和现有检查 task | 报告缺少的能力，不以图查询代替验证                    |
-| 精确文本、配置和文档检索    | rg、文件读取              | rg 缺失时通过 mise 安装并显式使用已安装版本           |
-
-按问题选择工具，不为每个任务依次调用全部工具。图中的推断或歧义关系只是定位线索，修改前仍核对源码和语言工具结果。
+精确文本、配置和文档检索使用 rg；rg 缺失时通过 mise 安装并显式使用已安装版本。
 全仓迁移、清理和引用审计使用包含隐藏文件的命令：
-`rg --hidden --glob '!.git' --glob '!.git/**' --glob '!.worktrees' --glob '!.worktrees/**' <pattern> .`。
-MCP 仅开放七项图查询工具，不开放 GitHub PR 查询；相关操作继续使用 gh。查询默认预算为 2000 tokens，按需缩小，不默认读取完整图或报告。
-真实验收检查本地建图、CLI 退出码、夹具排除、未提交更新热加载、坏图恢复及同连接 checkout 隔离；无图或坏图的错误可能是普通文本，不能只看协议 `isError`。
+`rg --hidden --glob '!.git' --glob '!.git/**' <pattern> .`。
+工具推断须经源码和检查核实，不替代验证。
 
 ### 测试与示例隔离
 
@@ -340,7 +279,7 @@ GO_CLI_STARTER_HOME="$example_home" mise exec -- go test -race ./...
 
 交付按[验证矩阵](#实现与检查)列出实际命令、提交、环境和结果；区分已验证、失败及未运行，保留失败原因。
 CLI 协议变更提供真实退出码、样例、Schema 与相对基线的契约差异；模板同步提供准确来源提交、变更范围、兼容影响和人工步骤。
-纯文字无需全量 check/race；可执行示例按实际入口验收，运行时变更执行完整检查。平台和发布证据仍见[维护清单](maintenance.md#ci-与验收证据)。
+纯文字无需全量 check/race；可执行示例按实际入口验收，运行时变更执行完整检查。平台和发布证据仍见[维护清单](maintenance.md#工作流与验收证据)。
 
 ## 测试组织与可靠性
 
@@ -349,19 +288,19 @@ CLI 协议变更提供真实退出码、样例、Schema 与相对基线的契约
 有明确实现归属的集成测试可以使用 `<实现名>_integration_test.go`；普通跨文件测试不因命名改称集成测试。
 无需为常量文件创建空测试，也不为文件名对应拆分生产源码。
 
-平台后缀使用 `linux`、`darwin`、`windows`，紧邻 `_test.go`，例如 `foo_external_linux_test.go`；
-`macos` 不是 Go 自动识别的 GOOS 后缀。合并前核对职责、包名与有效平台覆盖，可以统一到本项目
-支持的三个系统，例如 `process_test.go` 使用 `//go:build linux || darwin || windows`；不机械合并导致覆盖遗漏。
+平台后缀使用 `linux`、`windows`，紧邻 `_test.go`，例如 `foo_external_linux_test.go`；
+合并前核对职责、包名与有效平台覆盖，可以统一到本项目支持的两个系统，例如 `process_test.go`
+使用 `//go:build linux || windows`；不机械合并导致覆盖遗漏。
 
 Unix 共用测试可使用 `<实现名>_unix_test.go`；`unix` 不是按文件名自动识别的 GOOS 后缀，
-必须显式声明适用平台的 build tag，例如 `//go:build linux || darwin`。
+必须显式声明适用平台的 build tag，例如 `//go:build linux`。
 整理命名时保留已有平台范围，不统一改为 `//go:build unix`。
 
 派生项目如有真实外部服务验收，可使用 `<实现名>_live_test.go`，通过显式开关或 build tag 启用，默认不执行。
 文件名本身不控制执行，具体启用条件由派生项目声明。
 
 同包多处使用的测试 helper 与 fixture 放在 `helpers_test.go`，平台专用 helper 使用 `helpers_linux_test.go`、
-`helpers_darwin_test.go`、`helpers_windows_test.go`。单处使用的测试类型就近保留；
+`helpers_windows_test.go`。单处使用的测试类型就近保留；
 真实配置加载与注入 stub 的 fixture 各自保持原有边界。
 `fuzz_test.go` 维护包级 fuzz 入口和 seeds，`benchmark_test.go` 维护包级 benchmark，普通行为测试按实现归位。
 
@@ -414,8 +353,8 @@ cli/
   "explorer.fileNesting.enabled": true,
   "explorer.fileNesting.expand": false,
   "explorer.fileNesting.patterns": {
-    "*.go": "${capture}_test.go, ${capture}_linux_test.go, ${capture}_darwin_test.go, ${capture}_windows_test.go, ${capture}_unix_test.go, ${capture}_external_test.go, ${capture}_external_linux_test.go, ${capture}_external_darwin_test.go, ${capture}_external_windows_test.go, ${capture}_integration_test.go, ${capture}_integration_linux_test.go, ${capture}_integration_darwin_test.go, ${capture}_integration_windows_test.go, ${capture}_live_test.go",
-    "doc.go": "helpers_test.go, helpers_linux_test.go, helpers_darwin_test.go, helpers_windows_test.go, fuzz_test.go, benchmark_test.go, integration_test.go, text_test.go"
+    "*.go": "${capture}_test.go, ${capture}_linux_test.go, ${capture}_windows_test.go, ${capture}_unix_test.go, ${capture}_external_test.go, ${capture}_external_linux_test.go, ${capture}_external_windows_test.go, ${capture}_integration_test.go, ${capture}_integration_linux_test.go, ${capture}_integration_windows_test.go, ${capture}_live_test.go",
+    "doc.go": "helpers_test.go, helpers_linux_test.go, helpers_windows_test.go, fuzz_test.go, benchmark_test.go, integration_test.go, text_test.go"
   }
 }
 ```
@@ -430,13 +369,13 @@ VS Code 在文件组折叠时会将复制、移动或删除操作应用于整组
 3. 在父后缀 `.go` 的子后缀中追加下面的列表，保留已有条目：
 
 ```text
-_test.go; _linux_test.go; _darwin_test.go; _windows_test.go; _unix_test.go; _external_test.go; _external_linux_test.go; _external_darwin_test.go; _external_windows_test.go; _integration_test.go; _integration_linux_test.go; _integration_darwin_test.go; _integration_windows_test.go; _live_test.go
+_test.go; _linux_test.go; _windows_test.go; _unix_test.go; _external_test.go; _external_linux_test.go; _external_windows_test.go; _integration_test.go; _integration_linux_test.go; _integration_windows_test.go; _live_test.go
 ```
 
 4. 新增一行，父后缀填写完整文件名 `doc.go`，子后缀填写下面的列表，不加 `*`：
 
 ```text
-helpers_test.go; helpers_linux_test.go; helpers_darwin_test.go; helpers_windows_test.go; fuzz_test.go; benchmark_test.go; integration_test.go; text_test.go
+helpers_test.go; helpers_linux_test.go; helpers_windows_test.go; fuzz_test.go; benchmark_test.go; integration_test.go; text_test.go
 ```
 
 IntelliJ IDEA 与 GoLand 使用分号分隔子后缀，完整文件名也可以作为后缀匹配；配置后收起 `doc.go` 节点。
@@ -531,7 +470,7 @@ import-shadowing 检查局部变量、参数及 range 变量等声明对导入�
 fault.Definition.Code 和 fault.Recovery.Code：显式结构体初始化及普通字段赋值中，常量值必须存在双语目录。
 支持导入别名、类型别名、无键初始化、字符串常量拼接及类型转换；错误按文件和位置排序，并使用相对路径。
 省略或空 Definition.Code 的归一化包装不新增引用；动态值、跨函数传播及业务语义由领域测试保证。
-测试、testdata、生成代码和非当前构建文件不检查引用；三平台原生 CI 分别覆盖平台代码。
+测试、testdata、生成代码和非当前构建文件不检查引用；Linux 与 Windows 原生运行分别覆盖平台代码。
 源码加载、类型分析或取消失败均使检查失败，模块以只读模式加载；不执行产品逻辑，也不重写 go.mod/go.sum。
 
 `mise run lint:config` 递归检查 `configs/` 应用配置、`internal/locales/` 语言资源，以及根目录
@@ -542,18 +481,14 @@ fault.Definition.Code 和 fault.Recovery.Code：显式结构体初始化及普�
 语言 TOML 检查语法，消息语义由 lint:i18n 检查。
 
 新增应用配置放入 `configs/` 并通过 `internal/app/config/load.go` 统一加载；确需其他路径时先登记到
-`tools/lint/config.go`。mise、`.codex`、`.opencode`、CI、golangci 等工具配置沿用工具自身格式，其他位置的
+`tools/lint/config.go`。mise、golangci 等工具配置沿用工具自身格式，其他位置的
 业务 JSON、测试数据和协议/契约数据不纳入扫描。这些检查由 lint 调用并纳入 check；它们不会自动安装
 工具或修复文件。
-
-`mise run lint:opencode` 只校验仓库级 `.opencode/opencode.json`：固定 MCP 启动命令、
-300 秒启动与 180 秒执行超时、`.worktrees` 路径、shell 审批边界和 Graphify 七工具面。
-它不解析 `.codex/rules`，也不替代真实 OpenCode 客户端验收。
 
 `mise exec -- golangci-lint fmt --color=never` 使用 gofumpt、goimports 和 golines；
 加上 `--diff` 只展示差异并失败，不改源码。
 check 不改写源码，但会使用 Go 缓存、临时文件和 bin 产物。
-CI、缓存及平台验收见[维护清单](maintenance.md#ci-与验收证据)。
+工作流、缓存及平台验收见[维护清单](maintenance.md#工作流与验收证据)。
 
 ## 修改模板与升级工具
 
@@ -565,7 +500,7 @@ CI、缓存及平台验收见[维护清单](maintenance.md#ci-与验收证据)�
 旧项目迁移与事务恢复见[模板升级](template-upgrades.md)，初始化不承担升级。
 
 升级选择官方最新 LTS 补丁，无 LTS 则最新稳定版，排除预发布；先查 Go、gopls、golangci-lint 兼容性。
-同步 mise.toml、Go 声明、doctor 预期、README 受检工具表及 CI 引导，再执行：
+同步 mise.toml、Go 声明、doctor 预期、README 受检工具表及工作流引导，再执行：
 工具所属层级和新增工具的放置规则见[工具链边界](toolchain.md#新增或升级工具)。
 
 ```sh
@@ -574,7 +509,7 @@ mise run doctor
 mise run lint:versions
 ```
 
-随后按[验证矩阵](#实现与检查)补充对应检查，提交统一准确版本声明；平台支持以原生 CI 和六目标发布构建为证。
+随后按[验证矩阵](#实现与检查)补充对应检查，提交统一准确版本声明；平台支持以原生运行和两目标发布构建为证。
 gopls 等 Go 后端从固定模块版本在宿主平台编译；非升级任务继续使用已锁定版本。
 README 的 tool-versions 标记与工具显示标签由 lint:versions 解析，同时检查 `[tools]` 和 `[vars]`，修改表格时保留它们。
 Renovate 由管理员启用，覆盖 mise 工具及带 datasource/depName 注释的 npm/PyPI 版本变量；权限不足时人工更新版本声明并完成检查，不放宽检查。
@@ -608,7 +543,7 @@ MYCLI_HOME="$(mktemp -d)" mise exec -- mycli version --json
 ```
 
 安装 URL 的 version 只是选择标签，不能替代实际二进制 version/commit 验证。
-`release:verify` 先核对六归档和 SPDX 最终清单，再在两个独立 mise data/cache 中验证错 SHA 明确失败与
+`release:verify` 先核对两归档和 SPDX 最终清单，再在两个独立 mise data/cache 中验证错 SHA 明确失败与
 正确 SHA 安装成功，解析绝对安装路径并运行 version/commit/help/schema/TOML。归档必须属于最终清单、
 版本一致且 metadata.commit 等于当前 HEAD；发布验收在最终提交后生成 snapshot，后续提交须重建，旧产物会被拒绝。
 以上占位安装示例是人工部署流程；自动验收使用实际 URL 和摘要，不会修改全局 mise 配置。

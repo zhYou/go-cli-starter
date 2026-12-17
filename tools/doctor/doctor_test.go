@@ -54,7 +54,7 @@ func TestDoctorHelper(t *testing.T) {
 	case "sleep":
 		time.Sleep(30 * time.Second)
 	case "version":
-		if _, err := os.Stdout.WriteString("go version go1.27.4 linux/amd64\n"); err != nil {
+		if _, err := os.Stdout.WriteString("go version go1.27.5 linux/amd64\n"); err != nil {
 			t.Error(err)
 		}
 	}
@@ -82,7 +82,7 @@ func TestDoctorProbesBoundedAndOrdered(t *testing.T) {
 	require.Len(t, results[1].Stderr, 2048)
 	require.True(t, results[1].StdoutTruncated)
 	require.True(t, results[1].StderrTruncated)
-	require.Equal(t, "go version go1.27.4 linux/amd64\n", string(results[2].Stdout))
+	require.Equal(t, "go version go1.27.5 linux/amd64\n", string(results[2].Stdout))
 	require.Contains(t, doctorProbeError("helper", results[0]).Error(), "超时")
 	require.Contains(t, doctorProbeError("helper", results[1]).Error(), "截断")
 	ctx, cancel := context.WithCancel(t.Context())
@@ -98,7 +98,7 @@ func TestDoctorSummaryStableAndExplicit(t *testing.T) {
 	var out bytes.Buffer
 	calls := []doctorProbe{{
 		key:  "go",
-		want: "1.27.4",
+		want: "1.27.5",
 		spec: toolchain.ToolSpec{Name: "go"},
 	}, {
 		key:  "syft",
@@ -106,11 +106,11 @@ func TestDoctorSummaryStableAndExplicit(t *testing.T) {
 		spec: toolchain.ToolSpec{Name: "syft"},
 	}}
 	results := []cmdexec.Result{
-		{Status: cmdexec.Succeeded, Stdout: []byte("go version go1.27.4 linux/amd64\n")},
+		{Status: cmdexec.Succeeded, Stdout: []byte("go version go1.27.5 linux/amd64\n")},
 		{Status: cmdexec.Succeeded, StdoutTruncated: true},
 	}
 	require.Error(t, reportDoctorProbes(&out, calls, results))
-	require.Equal(t, "通过：go 1.27.4\n", out.String())
+	require.Equal(t, "通过：go 1.27.5\n", out.String())
 }
 
 func TestDoctorReportsTimeoutAndTruncationTogether(t *testing.T) {
@@ -237,7 +237,7 @@ func TestDoctorActionlintVersion(t *testing.T) {
 func TestDoctorUserToolsOnlyReport(t *testing.T) {
 	binary := doctorToolFixture(t)
 	out := doctorEnvironmentFixture(t, binary, "")
-	for _, name := range []string{"gh", "codex", "opencode", "rtk"} {
+	for _, name := range []string{"gh"} {
 		for _, fault := range []struct {
 			mode   string
 			detail string
@@ -277,17 +277,6 @@ func TestDoctorUserToolsOnlyReport(t *testing.T) {
 	}
 }
 
-func TestDoctorReportsMattPocockSkills(t *testing.T) {
-	binary := doctorToolFixture(t)
-	out := doctorEnvironmentFixture(t, binary, "")
-	require.NoError(t, doctor())
-	_, err := out.Seek(0, 0)
-	require.NoError(t, err)
-	data, err := io.ReadAll(out)
-	require.NoError(t, err)
-	require.Contains(t, string(data), "用户工具：Matt Pocock skills")
-}
-
 func TestDoctorUsesMiseSelectedExecutable(t *testing.T) {
 	binary := doctorToolFixture(t)
 	doctorEnvironmentFixture(t, binary, "")
@@ -307,7 +296,7 @@ func TestDoctorUsesMiseSelectedExecutable(t *testing.T) {
 	require.NoError(t, doctor())
 }
 
-// doctorToolFixture 仅模拟命令边界；真实工具和 MCP 在交付验收中独立执行。
+// doctorToolFixture 仅模拟命令边界；真实工具在交付验收中独立执行。
 func doctorToolFixture(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -368,7 +357,7 @@ func doctorEnvironmentFixture(t *testing.T, binary, missing string) *os.File {
 		),
 	)
 	bin := t.TempDir()
-	for _, name := range []string{"mise", "git", "gh", "codex", "opencode", "rtk", "gopls", "actionlint", "npx", "uvx"} {
+	for _, name := range []string{"mise", "git", "gh", "gopls", "actionlint", "npx", "uvx"} {
 		if name == missing {
 			continue
 		}
@@ -389,7 +378,7 @@ func doctorEnvironmentFixture(t *testing.T, binary, missing string) *os.File {
 	t.Chdir(root)
 
 	// 先完成 fixture 的首次启动，避免宿主启动开销占用被测探测的三秒预算。
-	for _, name := range []string{"mise", "git", "gh", "codex", "opencode", "rtk", "gopls", "actionlint"} {
+	for _, name := range []string{"mise", "git", "gh", "gopls", "actionlint"} {
 		if name == missing {
 			continue
 		}

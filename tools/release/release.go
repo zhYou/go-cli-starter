@@ -32,7 +32,7 @@ func releaseFile(dist, name string) (string, error) {
 	return path, nil
 }
 
-// releaseSnapshot 仅在全部清单资产、六目标归档和 SPDX 校验成功后返回。
+// releaseSnapshot 仅在全部清单资产、两目标归档和 SPDX 校验成功后返回。
 type releaseSnapshot struct {
 	version   string
 	checksums map[string]string
@@ -96,7 +96,7 @@ func validateReleaseSnapshot(dist string) (_ *releaseSnapshot, resultErr error) 
 		return nil, err
 	}
 	pattern := regexp.MustCompile(
-		"^" + regexp.QuoteMeta(appName) + `_(.+)_(linux|darwin|windows)_(amd64|arm64)\.(tar\.gz|zip)$`,
+		"^" + regexp.QuoteMeta(appName) + `_(.+)_(linux|windows)_(amd64)\.(tar\.gz|zip)$`,
 	)
 	targets := map[string]bool{}
 	version := ""
@@ -133,8 +133,8 @@ func validateReleaseSnapshot(dist string) (_ *releaseSnapshot, resultErr error) 
 			return nil, err
 		}
 	}
-	if len(targets) != 6 {
-		return nil, fmt.Errorf("必须包含六目标归档及其 SBOM，实际 %d 个", len(targets))
+	if len(targets) != 2 {
+		return nil, fmt.Errorf("必须包含两目标归档及其 SBOM，实际 %d 个", len(targets))
 	}
 	return &releaseSnapshot{version: version, checksums: checksums}, nil
 }

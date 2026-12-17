@@ -34,11 +34,7 @@ go.work.sum
 
 /bin/
 /dist/
-/.worktrees/
 /.tmp/
-/graphify-out/
-/.serena/*
-!/.serena/project.yml
 mise.local.toml
 mise.local.lock
 

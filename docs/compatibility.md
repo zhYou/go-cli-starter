@@ -10,7 +10,7 @@
 1. 修改接口后运行 `mise run contract:update`，审查 `test/testdata/contracts/v1.json` 差异。
 2. 在 `docs/compatibility/changes/` 新增 JSON 记录，包含 `id`、`compatibility`、`summary`、`paths`、`previous_version`、`target_version`、`migration`。
 3. `compatibility` 使用 `compatible`、`breaking` 或 `review-required`；复杂 Schema 变化须人工审查，破坏变化不能声明为兼容。0.x 破坏变更提升次版本，1.x 以后提升主版本；首次基线的 previous_version 为 null。
-4. 运行 `mise run contract:check`。CI 另用 `--against` 比较 PR base 或 push before，只接受相对基准新增或修改的记录；刷新快照不会跳过该比较。
+4. 运行 `mise run contract:check`。发布或手动验收可用 `--against <基准>` 比较基准提交，只接受相对基准新增或修改的记录；刷新快照不会跳过该比较。
 
 检查只给出结构差异，不能证明任意 JSON Schema 的语义兼容。默认配置、语言、日志和路径变化即使未进入快照，也须评估使用影响并提供迁移说明。
 

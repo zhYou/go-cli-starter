@@ -1,6 +1,6 @@
 # 维护清单
 
-本文记录目标仓库须由维护者落实的托管、CI、发布和诊断操作。配置文件存在不代表平台功能已启用。
+本文记录目标仓库须由维护者落实的托管、安全、发布和诊断操作。配置文件存在不代表平台功能已启用。
 日常开发见[开发说明](development.md)，工作区和交付遵循[协作约定](../AGENTS.md)。
 
 ## 责任与审查
@@ -12,7 +12,7 @@
 
 ## 仓库管理员设置
 
-- 为 main 设置规则集，要求 PR、审查、分支更新及必需检查。至少启用 CI 汇总作业 `check` 和独立安全作业 `vulnerability`；首次运行后核对实际名称。
+- 为 main 设置规则集，要求 PR、审查、分支更新及必需检查。至少启用独立安全作业 `vulnerability`；首次运行后核对实际名称。
 - 保护 `v*` 标签，限制创建和修改权限；采用不可变发布资产策略。
 - 按 [SECURITY](../SECURITY.md) 填写私密报告入口，启用对应功能，公布支持版本和响应安排。
 - 安装或授权 Renovate。现有配置覆盖 Go、Actions SHA、mise 工具及 npm/PyPI 版本变量，禁用自动合并及预发布更新；工具升级方法见[开发说明](development.md#修改模板与升级工具)。
@@ -21,31 +21,15 @@
 
 配置完成后记录实际设置及证据，不仅凭仓库文件宣称托管设置生效。
 
-## CI 与验收证据
+## 工作流与验收证据
 
-CI 和 Security 检查目标为 main 的 PR 及 main 更新，开发分支普通 push 和分支间 PR 不执行。
+Security 工作流检查目标为 main 的 PR 和 main 更新，开发分支普通 push 和分支间 PR 不执行；每日定时独立运行。
 PR 打开、更新或重新打开会触发检查；标题和描述编辑不触发完整重跑。同一 PR 新运行取消旧运行，其他运行按各自 ID 隔离。
-每日 Security 独立运行；推送 `v*` 标签时 Release 先复用同一提交的完整 CI 与 Security，再执行发布。
+推送 `v*` 标签时 Release 先运行同一提交的 Security，再执行发布。
 
-Linux 源码、race、fuzz/benchmark、snapshot/安装及 MCP 验收分组并行；macOS/Windows 的原生测试与平台环境检查拆成并行作业。
-PR 在 macOS/Windows 验证原生命令、integration 二进制和模板，main 与 release 再运行两平台全量 Go 测试。
-PR 在 Linux 运行真实 Serena、Graphify MCP；main 与 release 在 Linux/macOS/Windows 运行三平台 MCP。
-三平台仍实际验证 npx/uvx、XML/TOML 插件、五类文本与冷/热缓存，不能用命令替换或跨编译代替。
-CI 的 `check` 汇总全部作业，任一失败、取消或跳过都不能通过。平台运行、MCP、漏洞和发布验收独立于本地 `mise run check`。
-基础 CI 无需安装 Codex、OpenCode、RTK 或 Matt Pocock skills。需要工具子集的作业通过 `jdx/mise-action` 的
-`install_args` 只安装所需 mise 工具并下载 Go 模块，不再重复运行统一 setup；`platforms` 作业安装全部 `[tools]`。
-MCP job 再通过 uvx 按需准备 Serena、Graphify 与后台依赖，并用项目 MCP 客户端并行验收 Codex、OpenCode
-两个 Serena context 和 Graphify。
-源码任务通过统一 lint 运行 actionlint 工作流语义检查，模板副本验收同样复用该入口。
-
-Go 缓存区分 OS、架构、Go 版本和依赖摘要，编译缓存再区分任务及提交；lint 独立缓存，项目工具复用 mise 缓存，npx/uvx 与独立 Python 仅缓存外部工具目录，按 OS、架构及版本声明区分。
-Windows 只跨运行缓存模块，编译结果在当前 runner 内复用。缓存不包含应用状态、诊断文件或发布资产，命中不能跳过验证。
-排查性能时记录冷、热缓存耗时和命中情况，并区分作业执行时间与 runner 排队时间；具体键、工具子集与任务以 workflow 为准。
-
-交付分别列出已完成的 Linux 测试、macOS/Windows 原生 CI、六目标交叉构建及宿主安装。
-未完成的项目写为待验证；三 OS 配置或交叉编译不能替代原生运行证据。
-OpenCode V2.3.2 的 Windows 项目级 MCP 受上游缺陷限制；CI 的协议级 OpenCode context 验收不等于
-该客户端在 Windows 原生加载项目配置。修复前交付须明确此边界。
+本地按[验证矩阵](development.md#实现与检查)执行检查；交付分别列出已完成的 Linux 测试、Windows 原生验证、两目标交叉构建及宿主安装。
+未完成的项目写为待验证；平台配置或交叉编译不能替代原生运行证据。
+Security 与 Release 的 Go 缓存区分 OS、架构、Go 版本和依赖摘要，不包含应用状态、诊断文件或发布资产，命中不能跳过验证。
 
 ## 升级和发布
 
@@ -67,7 +51,7 @@ mise exec -- goreleaser release --snapshot --clean --parallelism 2
 mise run release:verify
 ```
 
-核对 Linux/macOS 的 tar.gz、Windows 的 zip，共六目标归档及根目录配置示例、SPDX 和最终 checksums。
+核对 Linux 的 tar.gz、Windows 的 zip，共两目标归档及根目录配置示例、SPDX 和最终 checksums。
 Syft 关闭 enrichment、远程许可证查询和更新检查，SBOM 完成后才生成最终摘要。
 release:verify 核对版本、HEAD、归档清单和字节，使用隔离 mise 验证错误 SHA 失败、正确 SHA 安装成功，
 再从绝对安装路径运行二进制；不改全局 mise，不把应用 HOME 当安装目录。后续提交须重建用于发布验收的 snapshot。
@@ -80,7 +64,6 @@ release:verify 核对版本、HEAD、归档清单和字节，使用隔离 mise �
 
 ```sh
 sha256sum -c checksums.txt
-# macOS 可用 shasum -a 256 -c checksums.txt
 gh attestation verify <asset> --repo <owner/repo>
 ```
 

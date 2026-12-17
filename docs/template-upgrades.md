@@ -1,6 +1,6 @@
 # 模板升级
 
-模板版本在 `.template-version`，当前为 0.5.2，与应用发布版本独立；同版本内的调整还须按来源提交识别。
+模板版本在 `.template-version`，当前为 0.6.0，与应用发布版本独立；同版本内的调整还须按来源提交识别。
 初始化只对原始模板改名，不升级既有业务。新副本的 `.template-origin.json` 记录原模板、版本、目标身份和可确认的来源提交；
 未知来源使用 unknown，同参数初始化保留来源字节，不拿派生项目 HEAD 冒充来源。无元数据的旧项目仍可构建检查。
 
@@ -72,8 +72,8 @@
 ## 统一项目工具入口
 
 将旧 `mise.agent.toml` 的固定版本 gopls 移入 `mise.toml`，删除旧配置和专用任务。
-`setup:agent`、`doctor:agent` 改用 `mise run setup`、`mise run doctor`；gopls MCP 使用 `mise exec -- gopls mcp`，不再选择 agent 环境。
-同步 Codex 项目配置、工具入口、CI 缓存键和受检版本声明；不改用户级工具、凭据或个人配置。
+`setup:agent`、`doctor:agent` 改用 `mise run setup`、`mise run doctor`；gopls 使用 `mise exec -- gopls`。
+同步工具入口和受检版本声明；不改用户级工具、凭据或个人配置。
 统一 setup 和 doctor 的当前范围见[开发说明](development.md#协作与环境)，产品 CLI 的 doctor 与机器契约不变。
 
 ## 按领域整理开发任务
@@ -90,30 +90,16 @@
 | `init`           | `template:init` |
 
 移除 `tools/dev` 总入口和 `tools/init`，检查归入 `tools/lint`，初始化与副本验收归入 `tools/template`。
-同步自定义 CI 的工具测试路径、受管清单和包文档；共享能力只放在 `tools/internal`。
-只读格式和版本检查纳入 lint，规则自测、契约、构建与模板验收纳入 check；MCP、发布和安全检查独立。
+同步相关工具测试路径、受管清单和包文档；共享能力只放在 `tools/internal`。
+只读格式和版本检查纳入 lint，规则自测、契约、构建与模板验收纳入 check；漏洞扫描、发布和安全检查独立。
 最终按[验证矩阵](development.md#实现与检查)执行对应检查；涉及发布验收时在最终提交后生成 snapshot，再 release:verify。
 
-## Serena 与按需文本工具
-
-将 Codex 项目 MCP 从 gopls 改为统一 mcp:serve 的 Serena，保留固定 gopls 供 Go 后端及 CLI 使用。
-合并六语言 `.serena/project.yml`，将项目名纳入初始化受管文件；按绝对 checkout 路径激活，避免 worktree 同名项目混淆。
-Serena 使用 uvx 和独立兼容 Python，关闭 dashboard；后台依赖与真实验收见[开发说明](development.md#serena-查询与-go-cli-补充)。
+## 按需文本工具
 
 从 mise 工具清单移除 npm/PyPI 文本包，将准确版本移到 `[vars]`；同步 npx/uvx task、Prettier 插件解析、doctor 和版本检查。
 删除旧包安装布局探测及其测试，保留有效格式、语法、排除规则与只读回归。既有用户级安装无需卸载，不修改个人工具配置。
 setup 继续显式准备 mise 工具与 Go 模块；npx/uvx 可在外部缓存按需下载，不再要求预热或禁止安装。
 不在项目中生成 node_modules、.venv、package.json 或 npm 锁文件，检查不改写源码和配置。
-
-## 项目级 Graphify 与 worktree 路径
-
-合并 Graphify 的 mise 版本变量、CLI/建图/更新/服务 task 和项目 Codex 配置；使用官方 `graphifyy[mcp]` 包及独立兼容 Python。
-同步版本检查、README 表、MCP 验收客户端和模板受管清单；已有 `mcp:check` 同时验收 Serena 与 Graphify，继续沿用三平台 MCP CI。
-合并 `.graphifyignore` 和生成目录忽略规则，各 checkout 按需重建本地代码图，不复制旧索引或用户配置。
-项目不安装用户 Skill，不迁移用户级 MCP；职责、单次会话关闭和故障处理见[开发说明](development.md#graphify-与工具分工)。
-
-协作规则改为新建开发 worktree 固定放主工作区 `.worktrees/`；原生工具不能指定该位置时使用 Git，失败后不自动改放其他目录。
-已有适合本任务且可写的 worktree 可继续复用，不批量搬迁或清理已有工作区。
 
 ## 迁移到 0.4.0：诊断契约
 
@@ -142,52 +128,29 @@ setup 继续显式准备 mise 工具与 Go 模块；npx/uvx 可在外部缓存�
 无需重新运行 template:init 或覆盖业务文件。同步时以 v0.4.1 标签的准确提交作为来源，人工记录本次合并范围；
 不把派生项目 HEAD 写作模板来源，也不改写既有 .template-origin.json。
 
-## 迁移到 0.4.2：Matt Pocock skills、Graphify 与项目门禁
+## 迁移到 0.4.2：工具版本与项目门禁
 
-此版本保持产品 CLI、配置、诊断协议、机器接口和退出码不变，更新 Matt Pocock skills 的工程流程、项目级 MCP 和静态门禁。
+此版本保持产品 CLI、配置、诊断协议、机器接口和退出码不变，更新工具版本和静态门禁。
 
 1. 按工具维护要求同步 Go 1.27.4、gopls、mise 工具及版本声明，运行 setup 和 doctor。
-2. 合并 `.codex/config.toml`、`.graphifyignore`、`tools/mcp`、Graphify mise 任务和版本检查；Graphify 细节见上文“项目级 Graphify 与 worktree 路径”。三平台 MCP 真实验收仍由 CI 执行。
-3. 采用 Matt Pocock skills：同步 `docs/agents/`、根目录 `GLOSSARY.md`、`AGENTS.md` 的 Agent skills 导航和 doctor 用户技能提示，按目标仓库配置 tracker 与 triage 标签。把现有根级身份文档登记到 `managedFiles`，并人工更新项目名称；不要复制或安装用户级 skills。
-4. 同步 `.codex/rules/` 的项目命令规则，并调整其中与目标项目工具清单不一致的部分。项目继续以 GitHub Issues 为可执行待办来源；如删除本地 backlog，同步移除 `.github/PULL_REQUEST_TEMPLATE.md` 中的旧文件和编号引用，并在删除前由维护者处理仍有价值的条目。
-5. 合并根级身份文档门禁、隐藏文件审计命令、模板删除前暂存说明和旧工作流清理规则。更新文本后运行 `fmt:text` 与 `lint:text`，最终运行完整 `check` 和 `mise exec -- go test -race ./...`；MCP 变更运行 `mcp:check`，使用 `codex mcp list` 核对配置并真实验证 Serena/Graphify 调用，最后核对平台 CI。
+2. 同步项目命令规则、根级身份文档门禁、隐藏文件审计命令、模板删除前暂存说明和旧工作流清理规则。
+   项目以 GitHub Issues 记录可执行工作；如删除本地 backlog，同步移除 `.github/PULL_REQUEST_TEMPLATE.md` 中的旧文件和编号引用，并在删除前由维护者处理仍有价值的条目。
+3. 更新文本后运行 `fmt:text` 与 `lint:text`，最终运行完整 `check` 和 `mise exec -- go test -race ./...`，最后核对平台原生验证。
 
 无需重新运行 `template:init` 或用 `0.4.2` 覆盖业务文件。升级来源以 `v0.4.2` 标签的准确提交为准；
 不把派生项目 HEAD 写作模板来源，也不改写既有 `.template-origin.json`。
 
-## 迁移到 0.5.0：OpenCode 开发支持
+## 迁移到 0.5.1：工具链边界
 
-此版本保持产品 CLI、配置、诊断协议、机器接口和退出码不变，新增 OpenCode V2 作为受支持的开发客户端。
+此版本保持产品 CLI、配置、诊断协议、机器接口和退出码不变，集中说明工具链所有权。
 
-1. 同步根目录 `AGENTS.md`、`GLOSSARY.md` 和 `docs/adr/0001-shared-agent-rules-client-adapters.md`，
-   把共享流程规则与 Codex、OpenCode 客户端适配层分开；个人模型、凭据、权限和 skills 不进入模板。
-2. 合并 `.opencode/opencode.json`、OpenCode mise 任务、`lint:opencode` 和 `mcp:check` 的双 context 验收。
-   Serena 的 OpenCode 入口使用 `ide` context 绑定启动目录，Graphify 继续使用 `graphify:serve`。
-3. 同步 OpenCode shell 审批规则、`.worktrees` 路径和 Graphify 七工具限制，但不复制 Codex 的 RTK 规则。
-   把现有命令规则按目标项目工具清单复核后合并，不直接覆盖派生项目自己的权限。
-4. 更新 doctor、README、开发说明和维护清单中的客户端探测与验收。OpenCode V2.3.2 在 Windows 上存在
-   项目级 MCP 未加载的上游缺陷；修复前保留共享规则和开发命令，不声称 OpenCode MCP 原生可用。
-5. 修改文本后运行 `fmt:text`、`lint:text` 和 `lint:opencode`；最终运行完整 `check`、宿主 race 和
-   `mcp:check`。真实 OpenCode 客户端验收须从目标 checkout 启动，核对配置、MCP 和权限后验证实际工具调用。
-
-无需重新运行 `template:init` 或用 `0.5.0` 覆盖业务文件。升级来源以 `v0.5.0` 标签的准确提交为准；
-不把派生项目 HEAD 写作模板来源，也不改写既有 `.template-origin.json`。
-
-## 迁移到 0.5.1：CI 关键路径与工具链边界
-
-此版本保持产品 CLI、配置、诊断协议、机器接口和退出码不变，调整 CI 门禁位置并集中说明工具链所有权。
-
-1. 同步 `.github/workflows/ci.yml`、`security.yml` 和 `release.yml`：需要工具子集的 job 通过 mise action 的
-   `install_args` 只安装所需工具，随后下载 Go 模块，不再重复运行完整 setup；各 job 的工具范围见
-   [工具链边界](toolchain.md#ci-映射)，`platforms` job 仍安装全部 `[tools]`。
-2. 采用新的 PR 门禁位置，作业分工见[维护清单](maintenance.md#ci-与验收证据)；派生项目须同步
-   macOS/Windows 的 `platform-tests`、`platforms` 作业（doctor、`lint:text` 和构建）和 PR 的 Linux MCP 验收。
-3. 合并 `UV_TOOL_DIR`、文本工具与 MCP 工具分离缓存、浅 checkout 及契约基准按需获取等配置；
-   同步 `tools/mcp` 的并行验收（Codex Serena、OpenCode Serena 和 Graphify）及其测试。
-4. 增加并同步 `docs/toolchain.md`，并在 README 与 `docs/development.md` 登记工具链入口；按系统工具、用户工具、
-   项目 mise、npx/uvx、Go 模块和仓库 Go 工具划分职责；不复制用户级客户端、skills、凭据、权限或个人配置。
-5. 修改后运行 `fmt:text`、`lint:text`、`lint:workflow`、`lint:versions` 和完整 `check`；MCP 变更运行
-   `mcp:check`。按维护清单在发布前验证 CI、snapshot 和归档；创建并推送标签后由 Release workflow 生成来源证明，
+1. 同步 `.github/workflows/security.yml` 和 `release.yml` 的工具安装、缓存及发布校验配置；各层职责见
+   [工具链边界](toolchain.md#工作流映射)。
+2. 合并 `UV_TOOL_DIR`、文本工具外部缓存、浅 checkout 及契约基准按需获取等配置。
+3. 增加并同步 `docs/toolchain.md`，并在 README 与 `docs/development.md` 登记工具链入口；按系统工具、用户工具、
+   项目 mise、npx/uvx、Go 模块和仓库 Go 工具划分职责；不复制用户级工具、凭据、权限或个人配置。
+4. 修改后运行 `fmt:text`、`lint:text`、`lint:workflow`、`lint:versions` 和完整 `check`。
+   按维护清单在发布前验证 snapshot 和归档；创建并推送标签后由 Release workflow 生成来源证明，
    发布后再校验。
 
 无需重新运行 `template:init` 或用 `0.5.1` 覆盖业务文件。升级来源以 `v0.5.1` 标签的准确提交为准；
@@ -198,5 +161,33 @@ setup 继续显式准备 mise 工具与 Go 模块；npx/uvx 可在外部缓存�
 此版本不改变产品 CLI、配置和模板生成行为，也未新增迁移步骤，仅修正上一节的工作流与工具链描述。
 
 已按 0.5.1 升级的项目只需重新核对上一节的作业、工具范围和来源证明时序，无需重复迁移、重新运行 `template:init`
-或用 `0.5.2` 覆盖业务文件。从 0.5.0 升级先按「迁移到 0.5.1」执行；升级来源以 `v0.5.2` 标签的准确提交为准，
+或用 `0.5.2` 覆盖业务文件。升级来源以 `v0.5.2` 标签的准确提交为准，
+不把派生项目 HEAD 写作模板来源，也不改写既有 `.template-origin.json`。
+
+## 迁移到 0.6.0：移除客户端与工具集成配置
+
+此版本保持产品 CLI、配置、诊断协议、机器接口和退出码不变，移除开发客户端、MCP、工程技能工作流、固定 worktree
+目录约定、macOS 支持声明及 arm64 支持，模板只保留通用 Go CLI 开发与发布能力；固定 Go 版本升至 1.27.5，
+修复 Go 1.27.4 标准库漏洞。
+
+1. 删除项目级客户端、MCP 和领域文档适配目录及文件：`.codex/`、`.opencode/`、`.serena/`、`.graphifyignore`、
+   `tools/mcp/`、`tools/lint/opencode.go`、`tools/lint/opencode_test.go`、`docs/agents/`、`docs/adr/` 和根目录 `GLOSSARY.md`。
+2. 从 `mise.toml` 删除相关任务、版本变量和 `taplo` 工具：`lint:opencode`、`mcp:check`、`mcp:serve`、`mcp:serve:opencode`、
+   `graphify`、`graphify:build`、`graphify:update`、`graphify:serve`、`serena_version`、`serena_python_version`、
+   `graphify_version`、`graphify_python_version`；从 `lint` 聚合任务移除 `lint:opencode`，并同步 README 工具表、
+   doctor、版本检查和测试。
+3. 删除 `.github/workflows/ci.yml`，从 `release.yml` 移除 `ci` 作业并仅保留 `security` 依赖；
+   移除 `UV_PYTHON_INSTALL_DIR` 与独立 Python 缓存描述。`.goreleaser.yaml` 删除 `darwin` 目标和 `arm64` 架构，
+   改用 Linux/Windows amd64 两目标归档，同步 `tools/release`、路径布局、build tag、测试和文档，
+   模板不再声明支持 macOS 或 arm64。
+4. 删除 `tools/internal/scaffold/scaffold.go` 的 `managedFiles` 中 `GLOSSARY.md`、`.serena/project.yml` 和 `tools/mcp/*`
+   条目，移除相关测试夹具；同步 `.gitignore` 中 `/.worktrees/`、`/graphify-out/`、`/.serena/*` 与
+   `!/.serena/project.yml` 条目。
+5. 同步 `AGENTS.md`、`README.md`、`docs/development.md`、`docs/toolchain.md`、`docs/maintenance.md` 和
+   `docs/design-guidelines.md` 中的相关客户端、工具、工程技能及固定 worktree 目录约定；
+   `AGENTS.md` 不再指定统一 worktree 目录，由所用客户端或工具决定。
+6. 修改文本后运行 `fmt:text`、`lint:text`、`lint:workflow`、`lint:versions` 和完整 `check`；
+   运行宿主 `go test -race ./...` 并核对平台原生验证。
+
+无需重新运行 `template:init` 或用 `0.6.0` 覆盖业务文件。升级来源以 `v0.6.0` 标签的准确提交为准；
 不把派生项目 HEAD 写作模板来源，也不改写既有 `.template-origin.json`。

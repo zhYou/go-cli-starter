@@ -65,7 +65,6 @@ func TestVersionRejectsPrereleaseOrBuildSuffix(t *testing.T) {
 func TestGoplsVersionMismatchSuggestsSetup(t *testing.T) {
 	err := Match("go:golang.org/x/tools/gopls", "golang.org/x/tools/gopls v0.24.1", "0.24.0")
 	require.ErrorContains(t, err, "mise run setup")
-	require.NotContains(t, err.Error(), ":agent")
 }
 
 func TestTextToolVersions(t *testing.T) {
@@ -77,7 +76,6 @@ func TestTextToolVersions(t *testing.T) {
 		{"node", "v26.13.0", "26.13.0"},
 		{"python", "Python 3.15.2", "3.15.2"},
 		{"uv", "uv 0.13.7", "0.13.7"},
-		{"taplo", "taplo 0.10.0", "0.10.0"},
 	}
 	for _, tt := range cases {
 		t.Run(tt.key, func(t *testing.T) {
