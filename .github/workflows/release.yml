@@ -5,10 +5,12 @@ on:
 permissions:
   contents: read
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
   security:
     uses: ./.github/workflows/security.yml
   release:
-    needs: [security]
+    needs: [ci, security]
     runs-on: ubuntu-latest
     permissions:
       contents: write
