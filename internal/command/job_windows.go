@@ -29,7 +29,7 @@ func newWindowsJob() (windows.Handle, error) {
 	return job, nil
 }
 
-// 与 Win32 JOBOBJECT_BASIC_ACCOUNTING_INFORMATION 布局一致，amd64/arm64 均为48字节。
+// 与 Win32 JOBOBJECT_BASIC_ACCOUNTING_INFORMATION 布局一致，amd64 为48字节。
 // https://learn.microsoft.com/windows/win32/api/winnt/ns-winnt-jobobject_basic_accounting_information
 // x/sys 尚未提供此结构。
 type jobAccounting struct {

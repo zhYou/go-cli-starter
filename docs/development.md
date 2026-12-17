@@ -51,7 +51,7 @@ mise 聚合流程，领域 Go 入口只处理各自能力；参数不足、未�
 | `mise run template:check`                                    | 在临时副本中验证改名、lint、测试、构建、安装和发布配置                         |
 | `mise run template:init --module <模块路径> --name <命令名>` | 初始化模板身份                                                                 |
 | `mise run contract:check` / `contract:update`                | 检查 / 显式更新机器契约                                                        |
-| `mise run lint:versions`                                     | 检查工具、模块、CI 和文档版本一致性                                            |
+| `mise run lint:versions`                                     | 检查工具、模块、工作流和文档版本一致性                                         |
 | `mise run release:verify`                                    | 验证发布归档，并隔离安装宿主程序                                               |
 
 直接调用纳管工具无需 shell 激活；以下直接工具命令也可用于针对性验证：
@@ -68,7 +68,7 @@ mise 聚合流程，领域 Go 入口只处理各自能力；参数不足、未�
 | `mise exec -- goreleaser check`                                      | 验证发布配置，需要 Git remote             |
 | `mise exec -- goreleaser release --snapshot --clean --parallelism 2` | 本地构建全部发布压缩包，不发布            |
 
-Linux CI 另执行五秒 argv fuzz 和没有性能门槛的 benchmark：
+Linux 上另执行五秒 argv fuzz 和没有性能门槛的 benchmark：
 
 ```sh
 mise exec -- go test ./internal/app/cli -run=^$ -fuzz=FuzzArgv -fuzztime=5s
@@ -214,16 +214,16 @@ bin/dist、生成代码和外部 `*_test` 包不受约束；普通 `*_test.go` �
 
 先阅读[设计指南](design-guidelines.md)对应场景，编辑期间运行针对性检查；交付前按下表选择最终验证。
 分类按实际影响判断：纯文字是说明和规则表述，不包括工具配置、版本表、模板身份或可执行示例。
-多类改动取并集；完整 check 已覆盖的任务无需再单独执行。此表只调整本地要求，CI 和发布门禁保持完整。
+多类改动取并集；完整 check 已覆盖的任务无需再单独执行。此表只调整本地要求，工作流和发布门禁保持完整。
 
-| 改动                                        | 必需验证                                                                                                                                          |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 纯文字、协作规则                            | 格式化本次修改的文本，运行 `mise run lint:text`、`git diff --check`，核对本地链接、标题锚点及内容与实现一致性；无需 Go 格式化、全量 check 或 race |
-| 受检版本表、工具声明格式                    | `mise run lint:versions`；工具或模块实质变更还须运行完整 check，并按 Go/依赖、打包与发布的影响补充对应验证                                        |
-| 文档中的模板身份或可执行示例                | 身份和受管文件变更运行 `mise run template:check`；修改示例时验证对应入口、参数或 API，执行时隔离应用 HOME                                         |
-| Go 代码、测试、依赖、应用配置               | 格式化受影响的 Go 文件，运行针对性测试、`mise run check`；支持的宿主运行 `mise exec -- go test -race ./...`                                       |
-| GitHub Actions、CI 缓存的工具安装或作业结构 | `mise run lint:workflow`、`mise run lint:versions`、`git diff --check`；行为变化须在 PR 或手动运行中核对实际作业与缓存命中                        |
-| 打包与发布流程                              | 按[发布验收](maintenance.md#升级和发布)完成 snapshot、release:verify 及发布前检查                                                                 |
+| 改动                                            | 必需验证                                                                                                                                          |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 纯文字、协作规则                                | 格式化本次修改的文本，运行 `mise run lint:text`、`git diff --check`，核对本地链接、标题锚点及内容与实现一致性；无需 Go 格式化、全量 check 或 race |
+| 受检版本表、工具声明格式                        | `mise run lint:versions`；工具或模块实质变更还须运行完整 check，并按 Go/依赖、打包与发布的影响补充对应验证                                        |
+| 文档中的模板身份或可执行示例                    | 身份和受管文件变更运行 `mise run template:check`；修改示例时验证对应入口、参数或 API，执行时隔离应用 HOME                                         |
+| Go 代码、测试、依赖、应用配置                   | 格式化受影响的 Go 文件，运行针对性测试、`mise run check`；支持的宿主运行 `mise exec -- go test -race ./...`                                       |
+| GitHub Actions 工作流或缓存的工具安装与作业结构 | `mise run lint:workflow`、`mise run lint:versions`、`git diff --check`；行为变化须在 PR 或手动运行中核对实际作业与缓存命中                        |
+| 打包与发布流程                                  | 按[发布验收](maintenance.md#升级和发布)完成 snapshot、release:verify 及发布前检查                                                                 |
 
 消息和配置编辑期间分别可用 `lint:i18n`、`lint:config` 快速反馈；它们及 `lint:doc`、`lint:style`、`lint:versions`、
 `lint:test`、`template:check`、`contract:check` 已由完整 check 覆盖。漏洞扫描、发布验收及其他 OS 原生运行独立执行。
@@ -279,7 +279,7 @@ GO_CLI_STARTER_HOME="$example_home" mise exec -- go test -race ./...
 
 交付按[验证矩阵](#实现与检查)列出实际命令、提交、环境和结果；区分已验证、失败及未运行，保留失败原因。
 CLI 协议变更提供真实退出码、样例、Schema 与相对基线的契约差异；模板同步提供准确来源提交、变更范围、兼容影响和人工步骤。
-纯文字无需全量 check/race；可执行示例按实际入口验收，运行时变更执行完整检查。平台和发布证据仍见[维护清单](maintenance.md#ci-与验收证据)。
+纯文字无需全量 check/race；可执行示例按实际入口验收，运行时变更执行完整检查。平台和发布证据仍见[维护清单](maintenance.md#工作流与验收证据)。
 
 ## 测试组织与可靠性
 
@@ -470,7 +470,7 @@ import-shadowing 检查局部变量、参数及 range 变量等声明对导入�
 fault.Definition.Code 和 fault.Recovery.Code：显式结构体初始化及普通字段赋值中，常量值必须存在双语目录。
 支持导入别名、类型别名、无键初始化、字符串常量拼接及类型转换；错误按文件和位置排序，并使用相对路径。
 省略或空 Definition.Code 的归一化包装不新增引用；动态值、跨函数传播及业务语义由领域测试保证。
-测试、testdata、生成代码和非当前构建文件不检查引用；Linux 与 Windows 原生 CI 分别覆盖平台代码。
+测试、testdata、生成代码和非当前构建文件不检查引用；Linux 与 Windows 原生运行分别覆盖平台代码。
 源码加载、类型分析或取消失败均使检查失败，模块以只读模式加载；不执行产品逻辑，也不重写 go.mod/go.sum。
 
 `mise run lint:config` 递归检查 `configs/` 应用配置、`internal/locales/` 语言资源，以及根目录
@@ -481,14 +481,14 @@ fault.Definition.Code 和 fault.Recovery.Code：显式结构体初始化及普�
 语言 TOML 检查语法，消息语义由 lint:i18n 检查。
 
 新增应用配置放入 `configs/` 并通过 `internal/app/config/load.go` 统一加载；确需其他路径时先登记到
-`tools/lint/config.go`。mise、CI、golangci 等工具配置沿用工具自身格式，其他位置的
+`tools/lint/config.go`。mise、golangci 等工具配置沿用工具自身格式，其他位置的
 业务 JSON、测试数据和协议/契约数据不纳入扫描。这些检查由 lint 调用并纳入 check；它们不会自动安装
 工具或修复文件。
 
 `mise exec -- golangci-lint fmt --color=never` 使用 gofumpt、goimports 和 golines；
 加上 `--diff` 只展示差异并失败，不改源码。
 check 不改写源码，但会使用 Go 缓存、临时文件和 bin 产物。
-CI、缓存及平台验收见[维护清单](maintenance.md#ci-与验收证据)。
+工作流、缓存及平台验收见[维护清单](maintenance.md#工作流与验收证据)。
 
 ## 修改模板与升级工具
 
@@ -500,7 +500,7 @@ CI、缓存及平台验收见[维护清单](maintenance.md#ci-与验收证据)�
 旧项目迁移与事务恢复见[模板升级](template-upgrades.md)，初始化不承担升级。
 
 升级选择官方最新 LTS 补丁，无 LTS 则最新稳定版，排除预发布；先查 Go、gopls、golangci-lint 兼容性。
-同步 mise.toml、Go 声明、doctor 预期、README 受检工具表及 CI 引导，再执行：
+同步 mise.toml、Go 声明、doctor 预期、README 受检工具表及工作流引导，再执行：
 工具所属层级和新增工具的放置规则见[工具链边界](toolchain.md#新增或升级工具)。
 
 ```sh
@@ -509,7 +509,7 @@ mise run doctor
 mise run lint:versions
 ```
 
-随后按[验证矩阵](#实现与检查)补充对应检查，提交统一准确版本声明；平台支持以原生 CI 和四目标发布构建为证。
+随后按[验证矩阵](#实现与检查)补充对应检查，提交统一准确版本声明；平台支持以原生运行和两目标发布构建为证。
 gopls 等 Go 后端从固定模块版本在宿主平台编译；非升级任务继续使用已锁定版本。
 README 的 tool-versions 标记与工具显示标签由 lint:versions 解析，同时检查 `[tools]` 和 `[vars]`，修改表格时保留它们。
 Renovate 由管理员启用，覆盖 mise 工具及带 datasource/depName 注释的 npm/PyPI 版本变量；权限不足时人工更新版本声明并完成检查，不放宽检查。
@@ -543,7 +543,7 @@ MYCLI_HOME="$(mktemp -d)" mise exec -- mycli version --json
 ```
 
 安装 URL 的 version 只是选择标签，不能替代实际二进制 version/commit 验证。
-`release:verify` 先核对四归档和 SPDX 最终清单，再在两个独立 mise data/cache 中验证错 SHA 明确失败与
+`release:verify` 先核对两归档和 SPDX 最终清单，再在两个独立 mise data/cache 中验证错 SHA 明确失败与
 正确 SHA 安装成功，解析绝对安装路径并运行 version/commit/help/schema/TOML。归档必须属于最终清单、
 版本一致且 metadata.commit 等于当前 HEAD；发布验收在最终提交后生成 snapshot，后续提交须重建，旧产物会被拒绝。
 以上占位安装示例是人工部署流程；自动验收使用实际 URL 和摘要，不会修改全局 mise 配置。

@@ -17,7 +17,7 @@ func TestCheckAllowsOnlyUnmanagedToolsAndFixtureData(t *testing.T) {
 		"internal/locales/active.en.toml":    "[\"message.id\"]\nother = \"Hello\"\n",
 		"internal/locales/testdata/bad.yaml": "not: [valid",
 		"mise.toml":                          "not valid TOML = [",
-		".github/workflows/ci.yml":           "invalid: [yaml",
+		".github/workflows/release.yml":      "invalid: [yaml",
 		".golangci.yml":                      "invalid: [yaml",
 		"renovate.json":                      "{",
 		"test/testdata/contracts/v1.json":    "{",

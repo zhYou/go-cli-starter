@@ -74,7 +74,7 @@ description = "检查结构体字段逐项声明"
 run = "go run ./tools/lint style"
 
 [tasks."lint:versions"]
-description = "检查工具、模块、CI 和文档的版本声明一致性"
+description = "检查工具、模块、工作流和文档的版本声明一致性"
 run = "go run ./tools/lint versions"
 
 [tasks."lint:test"]
@@ -104,7 +104,7 @@ description = "在临时副本中验收初始化、lint、测试、构建和安�
 run = "go run ./tools/template check"
 
 [tasks."release:verify"]
-description = "验证四目标归档、SPDX、SHA-256，并隔离安装宿主归档"
+description = "验证两目标归档、SPDX、SHA-256，并隔离安装宿主归档"
 run = "go run ./tools/release"
 
 # 格式化显式改写；普通 lint 和 check 不调用这些任务。

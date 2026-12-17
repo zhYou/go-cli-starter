@@ -62,7 +62,7 @@ func checkVersions(root string) error {
 			table[strings.TrimSpace(cells[1])] = strings.TrimSpace(cells[2])
 		}
 	}
-	expected := map[string]string{"mise（本地最低版本、CI 固定版本）": versions.MiseMinimum}
+	expected := map[string]string{"mise（本地最低版本、工作流固定版本）": versions.MiseMinimum}
 	for key, want := range versions.Tools {
 		spec, err := toolchain.Spec(key)
 		if err != nil {
@@ -118,14 +118,14 @@ func checkVersions(root string) error {
 				if strings.HasPrefix(step.Uses, "jdx/mise-action@") {
 					count++
 					if step.With[miseActionVersionField] != versions.MiseMinimum {
-						return fmt.Errorf("%s 的 CI mise 版本不一致", path)
+						return fmt.Errorf("%s 的工作流 mise 版本不一致", path)
 					}
 				}
 			}
 		}
 	}
 	if count == 0 {
-		return fmt.Errorf("未找到 CI mise 引导声明")
+		return fmt.Errorf("未找到工作流 mise 引导声明")
 	}
 	return nil
 }

@@ -96,13 +96,13 @@ func TestVersionsRequireTaskVariableBindings(t *testing.T) {
 	}
 }
 
-func TestVersionsRejectCIMismatch(t *testing.T) {
+func TestVersionsRejectWorkflowMismatch(t *testing.T) {
 	root := versionFixture(t)
-	path := filepath.Join(root, ".github/workflows/ci.yml")
+	path := filepath.Join(root, ".github/workflows/release.yml")
 	//nolint:gosec // G304：路径仅来自当前测试创建的临时项目，不读取用户文件。
 	data, err := os.ReadFile(path)
 	require.NoError(t, err)
-	//nolint:gosec // G703：只修改临时 fixture 的固定 CI 配置，用于验证版本不一致。
+	//nolint:gosec // G703：只修改临时 fixture 的固定工作流配置，用于验证版本不一致。
 	require.NoError(
 		t,
 		os.WriteFile(
@@ -111,7 +111,7 @@ func TestVersionsRejectCIMismatch(t *testing.T) {
 			0o600,
 		),
 	)
-	require.ErrorContains(t, checkVersions(root), "CI mise 版本不一致")
+	require.ErrorContains(t, checkVersions(root), "工作流 mise 版本不一致")
 }
 
 func TestHistoricalVersionTextIsNotCurrentDeclaration(t *testing.T) {
@@ -180,7 +180,7 @@ func TestVersionsGoToolchain(t *testing.T) {
 func versionFixture(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
-	for _, name := range []string{"mise.toml", "go.mod", "README.md", "AGENTS.md", ".github/workflows/ci.yml", ".github/workflows/release.yml"} {
+	for _, name := range []string{"mise.toml", "go.mod", "README.md", "AGENTS.md", ".github/workflows/release.yml"} {
 		dest := filepath.Join(root, name)
 		//nolint:gosec // G301：临时测试目录或可执行 fixture 明确模拟项目文件权限，不保存用户数据。
 		require.NoError(t, os.MkdirAll(filepath.Dir(dest), 0o755))

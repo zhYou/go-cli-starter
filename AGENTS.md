@@ -13,7 +13,7 @@
 | 包文档、测试组织、IDE、开发工具、验证           | [开发说明](docs/development.md)       |
 | 命令、选项、JSON、Schema、退出码                | [兼容性规则](docs/compatibility.md)   |
 | 模板身份或已有项目升级                          | [模板升级](docs/template-upgrades.md) |
-| CI、托管安全和发布                              | [维护清单](docs/maintenance.md)       |
+| 托管安全、工作流和发布                          | [维护清单](docs/maintenance.md)       |
 
 ## 命令与环境
 

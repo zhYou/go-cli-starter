@@ -1,2 +1,2 @@
-// Command release 校验四目标归档、SHA 与 SPDX，并通过隔离 mise 安装验收宿主程序。
+// Command release 校验两目标归档、SHA 与 SPDX，并通过隔离 mise 安装验收宿主程序。
 package main
