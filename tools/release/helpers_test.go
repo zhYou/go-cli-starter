@@ -32,7 +32,7 @@ func releaseFixtureMode(t *testing.T, selected, mode string) string {
 	t.Helper()
 	dir := t.TempDir()
 	var sums strings.Builder
-	for _, target := range []string{"linux_amd64", "linux_arm64", "darwin_amd64", "darwin_arm64", "windows_amd64", "windows_arm64"} {
+	for _, target := range []string{"linux_amd64", "linux_arm64", "windows_amd64", "windows_arm64"} {
 		ext := ".tar.gz"
 		if strings.HasPrefix(target, "windows") {
 			ext = ".zip"

@@ -27,9 +27,9 @@ CI 和 Security 检查目标为 main 的 PR 及 main 更新，开发分支普通
 PR 打开、更新或重新打开会触发检查；标题和描述编辑不触发完整重跑。同一 PR 新运行取消旧运行，其他运行按各自 ID 隔离。
 每日 Security 独立运行；推送 `v*` 标签时 Release 先复用同一提交的完整 CI 与 Security，再执行发布。
 
-Linux 源码、race、fuzz/benchmark、snapshot/安装分组并行；macOS/Windows 的原生测试与平台环境检查拆成并行作业。
-PR 在 macOS/Windows 验证原生命令、integration 二进制和模板，main 与 release 再运行两平台全量 Go 测试。
-三平台仍实际验证 npx/uvx、XML/TOML 插件、五类文本与冷/热缓存，不能用命令替换或跨编译代替。
+Linux 源码、race、fuzz/benchmark、snapshot/安装分组并行；Windows 的原生测试与平台环境检查拆成并行作业。
+PR 在 Windows 验证原生命令、integration 二进制和模板，main 与 release 再运行 Windows 全量 Go 测试。
+Linux 与 Windows 仍实际验证 npx/uvx、XML/TOML 插件、五类文本与冷/热缓存，不能用命令替换或跨编译代替。
 CI 的 `check` 汇总全部作业，任一失败、取消或跳过都不能通过。平台运行、漏洞和发布验收独立于本地 `mise run check`。
 需要工具子集的作业通过 `jdx/mise-action` 的 `install_args` 只安装所需 mise 工具并下载 Go 模块，不再重复运行统一 setup；`platforms` 作业安装全部 `[tools]`。
 源码任务通过统一 lint 运行 actionlint 工作流语义检查，模板副本验收同样复用该入口。
@@ -38,8 +38,8 @@ Go 缓存区分 OS、架构、Go 版本和依赖摘要，编译缓存再区分�
 Windows 只跨运行缓存模块，编译结果在当前 runner 内复用。缓存不包含应用状态、诊断文件或发布资产，命中不能跳过验证。
 排查性能时记录冷、热缓存耗时和命中情况，并区分作业执行时间与 runner 排队时间；具体键、工具子集与任务以 workflow 为准。
 
-交付分别列出已完成的 Linux 测试、macOS/Windows 原生 CI、六目标交叉构建及宿主安装。
-未完成的项目写为待验证；三 OS 配置或交叉编译不能替代原生运行证据。
+交付分别列出已完成的 Linux 测试、Windows 原生 CI、四目标交叉构建及宿主安装。
+未完成的项目写为待验证；平台配置或交叉编译不能替代原生运行证据。
 
 ## 升级和发布
 
@@ -61,7 +61,7 @@ mise exec -- goreleaser release --snapshot --clean --parallelism 2
 mise run release:verify
 ```
 
-核对 Linux/macOS 的 tar.gz、Windows 的 zip，共六目标归档及根目录配置示例、SPDX 和最终 checksums。
+核对 Linux 的 tar.gz、Windows 的 zip，共四目标归档及根目录配置示例、SPDX 和最终 checksums。
 Syft 关闭 enrichment、远程许可证查询和更新检查，SBOM 完成后才生成最终摘要。
 release:verify 核对版本、HEAD、归档清单和字节，使用隔离 mise 验证错误 SHA 失败、正确 SHA 安装成功，
 再从绝对安装路径运行二进制；不改全局 mise，不把应用 HOME 当安装目录。后续提交须重建用于发布验收的 snapshot。
@@ -74,7 +74,6 @@ release:verify 核对版本、HEAD、归档清单和字节，使用隔离 mise �
 
 ```sh
 sha256sum -c checksums.txt
-# macOS 可用 shasum -a 256 -c checksums.txt
 gh attestation verify <asset> --repo <owner/repo>
 ```
 

@@ -104,7 +104,7 @@ description = "在临时副本中验收初始化、lint、测试、构建和安�
 run = "go run ./tools/template check"
 
 [tasks."release:verify"]
-description = "验证六目标归档、SPDX、SHA-256，并隔离安装宿主归档"
+description = "验证四目标归档、SPDX、SHA-256，并隔离安装宿主归档"
 run = "go run ./tools/release"
 
 # 格式化显式改写；普通 lint 和 check 不调用这些任务。
@@ -119,7 +119,7 @@ run = "golangci-lint fmt --color=never"
 [tasks."fmt:text"]
 description = "格式化文本，可指定文件或目录；默认覆盖全部受检文本"
 usage = 'arg "[paths]" var=#true'
-shell = "{{ os(windows='powershell -NoProfile -Command', linux='sh -eu -c', macos='sh -eu -c') }}"
+shell = "{{ os(windows='powershell -NoProfile -Command', linux='sh -eu -c') }}"
 run = """
 npx --yes --package=prettier@{{vars.prettier_version}} --package=@prettier/plugin-xml@{{vars.xml_plugin_version}} --package=prettier-plugin-toml@{{vars.toml_plugin_version}} prettier --write {% if usage.paths | length > 0 %}{% for path in usage.paths %}{% if os() == 'windows' %}'{{ path | replace(from="'", to="''") }}'{% else %}{{ path | quote }}{% endif %} {% endfor %}{% else %}"**/*.{json,xml,toml,md,yaml,yml}" .prettierrc.cjs{% endif %}
 """
@@ -139,7 +139,7 @@ run = "actionlint -shellcheck= -pyflakes="
 
 [tasks."lint:syntax"]
 description = "用现成 CLI 检查 JSON、XML、TOML 语法"
-shell = "{{ os(windows='powershell -NoProfile -Command', linux='sh -eu -c', macos='sh -eu -c') }}"
+shell = "{{ os(windows='powershell -NoProfile -Command', linux='sh -eu -c') }}"
 run = '''
 files=$(mktemp)
 trap 'rm -f "$files"' EXIT HUP INT TERM

@@ -6,7 +6,7 @@ builds:
     binary: go-cli-starter
     env:
       - CGO_ENABLED=0
-    goos: [linux, darwin, windows]
+    goos: [linux, windows]
     goarch: [amd64, arm64]
     flags: [-trimpath]
     ldflags:

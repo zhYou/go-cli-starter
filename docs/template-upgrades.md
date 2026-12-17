@@ -148,7 +148,7 @@ setup 继续显式准备 mise 工具与 Go 模块；npx/uvx 可在外部缓存�
    `install_args` 只安装所需工具，随后下载 Go 模块，不再重复运行完整 setup；各 job 的工具范围见
    [工具链边界](toolchain.md#ci-映射)，`platforms` job 仍安装全部 `[tools]`。
 2. 采用新的 PR 门禁位置，作业分工见[维护清单](maintenance.md#ci-与验收证据)；派生项目须同步
-   macOS/Windows 的 `platform-tests`、`platforms` 作业（doctor、`lint:text` 和构建）。
+   Windows 的 `platform-tests`、`platforms` 作业（doctor、`lint:text` 和构建）。
 3. 合并 `UV_TOOL_DIR`、文本工具外部缓存、浅 checkout 及契约基准按需获取等配置。
 4. 增加并同步 `docs/toolchain.md`，并在 README 与 `docs/development.md` 登记工具链入口；按系统工具、用户工具、
    项目 mise、npx/uvx、Go 模块和仓库 Go 工具划分职责；不复制用户级工具、凭据、权限或个人配置。
@@ -169,8 +169,8 @@ setup 继续显式准备 mise 工具与 Go 模块；npx/uvx 可在外部缓存�
 
 ## 迁移到 0.6.0：移除客户端与工具集成配置
 
-此版本保持产品 CLI、配置、诊断协议、机器接口和退出码不变，移除开发客户端、MCP、工程技能工作流及固定 worktree
-目录约定，模板只保留通用 Go CLI 开发与发布能力；固定 Go 版本升至 1.27.5，修复 Go 1.27.4 标准库漏洞。
+此版本保持产品 CLI、配置、诊断协议、机器接口和退出码不变，移除开发客户端、MCP、工程技能工作流、固定 worktree
+目录约定及 macOS 支持声明，模板只保留通用 Go CLI 开发与发布能力；固定 Go 版本升至 1.27.5，修复 Go 1.27.4 标准库漏洞。
 
 1. 删除项目级客户端、MCP 和领域文档适配目录及文件：`.codex/`、`.opencode/`、`.serena/`、`.graphifyignore`、
    `tools/mcp/`、`tools/lint/opencode.go`、`tools/lint/opencode_test.go`、`docs/agents/`、`docs/adr/` 和根目录 `GLOSSARY.md`。
@@ -179,7 +179,9 @@ setup 继续显式准备 mise 工具与 Go 模块；npx/uvx 可在外部缓存�
    `graphify_version`、`graphify_python_version`；从 `lint` 聚合任务移除 `lint:opencode`，并同步 README 工具表、
    doctor、版本检查和测试。
 3. 从 `.github/workflows/ci.yml` 删除 `agent-mcp`、`agent-mcp-platforms` 作业及 `check` 汇总中的相应依赖和跳过分支；
-   移除 `UV_PYTHON_INSTALL_DIR` 与独立 Python 缓存描述。
+   移除 `UV_PYTHON_INSTALL_DIR` 与独立 Python 缓存描述。`platform-tests` 与 `platforms` 改为仅在 Windows 运行；
+   `.goreleaser.yaml` 删除 `darwin` 目标并改用四目标归档，同步 `tools/release`、路径布局、build tag、测试和文档，
+   模板不再声明支持 macOS。
 4. 删除 `tools/internal/scaffold/scaffold.go` 的 `managedFiles` 中 `GLOSSARY.md`、`.serena/project.yml` 和 `tools/mcp/*`
    条目，移除相关测试夹具；同步 `.gitignore` 中 `/.worktrees/`、`/graphify-out/`、`/.serena/*` 与
    `!/.serena/project.yml` 条目。

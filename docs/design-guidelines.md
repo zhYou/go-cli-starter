@@ -304,7 +304,7 @@ FailFast=true 固定首先触发终止的原因并取消其他工作，收尾期
 collect-all 遇到父取消仍中止批量。自身 deadline 记 Canceled+Err，尚未开始就因批量取消的项记 Skipped。
 并发共用输入时调用方提供并发安全 reader，输出按项隔离。
 
-Linux/macOS 的自有进程组清理普通后代并 Wait 直接子进程；未收养僵尸由 OS 回收。
+Linux 的自有进程组清理普通后代并 Wait 直接子进程；未收养僵尸由 OS 回收。
 setsid/detach 或交给外部服务的进程不在保证内。Windows 10/Server 2016+ 在创建时绑定私有 Job、
 限制继承句柄，以挂起主线程准备监控后恢复；不支持嵌套 Job 时启动前失败。
 Windows 终止失败先关闭 Job 再等待根进程，返回前验证活动进程清空，异常与超时保留错误。

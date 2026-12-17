@@ -49,7 +49,7 @@ Go 工具链、应用依赖和 Go 开发工具属于三个不同范围：
 - 产品依赖由 `go.mod` 和 `go.sum` 管理，随程序和测试编译。
 - gopls、govulncheck 等通过 `go:` 后端由 mise 安装。它们是开发 CLI，不写入产品 `go.mod`，也不成为发布程序依赖。
 - `tools/` 下的检查器是仓库 Go 代码，可以复用运行时包；运行时代码和测试不反向依赖开发包。
-- GoReleaser 编译六个发布目标，Syft 生成 SPDX；最终二进制不依赖 Go、mise、Node、Python 或 uv。
+- GoReleaser 编译四个发布目标，Syft 生成 SPDX；最终二进制不依赖 Go、mise、Node、Python 或 uv。
 - 源码安装 `go install <module>/cmd/<name>@<version>` 只要求调用者提供兼容的 Go 工具链。
 
 常用关系如下：
@@ -76,9 +76,9 @@ GitHub Actions 中的 `jdx/mise-action` 负责安装 mise 本体。需要工具�
 | `source`         | Go、lint、文本工具、GoReleaser 配置；源码、契约和模板副本完整检查 |
 | `race`           | Go、Node、Python、uv；竞态测试及测试内调用的文本任务              |
 | `fuzz-benchmark` | Go；短时 fuzz 和 benchmark                                        |
-| `package`        | Go、GoReleaser、Syft；六目标 snapshot 与归档验收                  |
-| `platform-tests` | Go、Node、Python、uv；PR 原生关键路径，main/release 全量测试      |
-| `platforms`      | 全部 `[tools]`；原生 doctor、文本检查与构建                       |
+| `package`        | Go、GoReleaser、Syft；四目标 snapshot 与归档验收                  |
+| `platform-tests` | Go、Node、Python、uv；Windows 原生关键路径，main/release 全量测试 |
+| `platforms`      | 全部 `[tools]`；Windows 原生 doctor、文本检查与构建               |
 | `vulnerability`  | Go、govulncheck；PR、main 更新和每日漏洞扫描                      |
 
 开发者个人工具不进入基础 CI 必需工具集。

@@ -145,7 +145,6 @@ exporter = "none" # none、file
 | 平台 | 配置目录 | 数据 / 状态 / 缓存 |
 | --- | --- | --- |
 | Linux | `$XDG_CONFIG_HOME/go-cli-starter`，默认 `~/.config/go-cli-starter` | 对应 XDG 根；默认 `~/.local/share`、`~/.local/state`、`~/.cache` 下的应用目录 |
-| macOS | `~/Library/Application Support/go-cli-starter` | 配置目录下 data、state；`~/Library/Caches/go-cli-starter` |
 | Windows | `%APPDATA%/go-cli-starter` | `%LOCALAPPDATA%/go-cli-starter` 下 data、state、cache |
 
 `GO_CLI_STARTER_HOME` 可指定绝对私有根：配置文件位于根下，数据、状态和缓存分别位于 data、state、cache。
@@ -180,7 +179,7 @@ task 内由 mise 提供工具环境，无需额外包装。
 
 ## 发布
 
-维护者确认发布后推送 `v*` 标签，Release 先运行完整 CI 和 Security，再发布 Linux、macOS、Windows 的 amd64/arm64 产物。
+维护者确认发布后推送 `v*` 标签，Release 先运行完整 CI 和 Security，再发布 Linux、Windows 的 amd64/arm64 产物。
 归档附带配置示例、SPDX、校验和及来源证明；验证命令、权限和失败重试见[发布流程](docs/maintenance.md#升级和发布)。
 目标项目发布前须配置自己的 GitHub origin、安全报告入口和托管规则。模板没有预选许可证，按项目需要添加。
 

@@ -288,19 +288,19 @@ CLI 协议变更提供真实退出码、样例、Schema 与相对基线的契约
 有明确实现归属的集成测试可以使用 `<实现名>_integration_test.go`；普通跨文件测试不因命名改称集成测试。
 无需为常量文件创建空测试，也不为文件名对应拆分生产源码。
 
-平台后缀使用 `linux`、`darwin`、`windows`，紧邻 `_test.go`，例如 `foo_external_linux_test.go`；
-`macos` 不是 Go 自动识别的 GOOS 后缀。合并前核对职责、包名与有效平台覆盖，可以统一到本项目
-支持的三个系统，例如 `process_test.go` 使用 `//go:build linux || darwin || windows`；不机械合并导致覆盖遗漏。
+平台后缀使用 `linux`、`windows`，紧邻 `_test.go`，例如 `foo_external_linux_test.go`；
+合并前核对职责、包名与有效平台覆盖，可以统一到本项目支持的两个系统，例如 `process_test.go`
+使用 `//go:build linux || windows`；不机械合并导致覆盖遗漏。
 
 Unix 共用测试可使用 `<实现名>_unix_test.go`；`unix` 不是按文件名自动识别的 GOOS 后缀，
-必须显式声明适用平台的 build tag，例如 `//go:build linux || darwin`。
+必须显式声明适用平台的 build tag，例如 `//go:build linux`。
 整理命名时保留已有平台范围，不统一改为 `//go:build unix`。
 
 派生项目如有真实外部服务验收，可使用 `<实现名>_live_test.go`，通过显式开关或 build tag 启用，默认不执行。
 文件名本身不控制执行，具体启用条件由派生项目声明。
 
 同包多处使用的测试 helper 与 fixture 放在 `helpers_test.go`，平台专用 helper 使用 `helpers_linux_test.go`、
-`helpers_darwin_test.go`、`helpers_windows_test.go`。单处使用的测试类型就近保留；
+`helpers_windows_test.go`。单处使用的测试类型就近保留；
 真实配置加载与注入 stub 的 fixture 各自保持原有边界。
 `fuzz_test.go` 维护包级 fuzz 入口和 seeds，`benchmark_test.go` 维护包级 benchmark，普通行为测试按实现归位。
 
@@ -353,8 +353,8 @@ cli/
   "explorer.fileNesting.enabled": true,
   "explorer.fileNesting.expand": false,
   "explorer.fileNesting.patterns": {
-    "*.go": "${capture}_test.go, ${capture}_linux_test.go, ${capture}_darwin_test.go, ${capture}_windows_test.go, ${capture}_unix_test.go, ${capture}_external_test.go, ${capture}_external_linux_test.go, ${capture}_external_darwin_test.go, ${capture}_external_windows_test.go, ${capture}_integration_test.go, ${capture}_integration_linux_test.go, ${capture}_integration_darwin_test.go, ${capture}_integration_windows_test.go, ${capture}_live_test.go",
-    "doc.go": "helpers_test.go, helpers_linux_test.go, helpers_darwin_test.go, helpers_windows_test.go, fuzz_test.go, benchmark_test.go, integration_test.go, text_test.go"
+    "*.go": "${capture}_test.go, ${capture}_linux_test.go, ${capture}_windows_test.go, ${capture}_unix_test.go, ${capture}_external_test.go, ${capture}_external_linux_test.go, ${capture}_external_windows_test.go, ${capture}_integration_test.go, ${capture}_integration_linux_test.go, ${capture}_integration_windows_test.go, ${capture}_live_test.go",
+    "doc.go": "helpers_test.go, helpers_linux_test.go, helpers_windows_test.go, fuzz_test.go, benchmark_test.go, integration_test.go, text_test.go"
   }
 }
 ```
@@ -369,13 +369,13 @@ VS Code 在文件组折叠时会将复制、移动或删除操作应用于整组
 3. 在父后缀 `.go` 的子后缀中追加下面的列表，保留已有条目：
 
 ```text
-_test.go; _linux_test.go; _darwin_test.go; _windows_test.go; _unix_test.go; _external_test.go; _external_linux_test.go; _external_darwin_test.go; _external_windows_test.go; _integration_test.go; _integration_linux_test.go; _integration_darwin_test.go; _integration_windows_test.go; _live_test.go
+_test.go; _linux_test.go; _windows_test.go; _unix_test.go; _external_test.go; _external_linux_test.go; _external_windows_test.go; _integration_test.go; _integration_linux_test.go; _integration_windows_test.go; _live_test.go
 ```
 
 4. 新增一行，父后缀填写完整文件名 `doc.go`，子后缀填写下面的列表，不加 `*`：
 
 ```text
-helpers_test.go; helpers_linux_test.go; helpers_darwin_test.go; helpers_windows_test.go; fuzz_test.go; benchmark_test.go; integration_test.go; text_test.go
+helpers_test.go; helpers_linux_test.go; helpers_windows_test.go; fuzz_test.go; benchmark_test.go; integration_test.go; text_test.go
 ```
 
 IntelliJ IDEA 与 GoLand 使用分号分隔子后缀，完整文件名也可以作为后缀匹配；配置后收起 `doc.go` 节点。
@@ -470,7 +470,7 @@ import-shadowing 检查局部变量、参数及 range 变量等声明对导入�
 fault.Definition.Code 和 fault.Recovery.Code：显式结构体初始化及普通字段赋值中，常量值必须存在双语目录。
 支持导入别名、类型别名、无键初始化、字符串常量拼接及类型转换；错误按文件和位置排序，并使用相对路径。
 省略或空 Definition.Code 的归一化包装不新增引用；动态值、跨函数传播及业务语义由领域测试保证。
-测试、testdata、生成代码和非当前构建文件不检查引用；三平台原生 CI 分别覆盖平台代码。
+测试、testdata、生成代码和非当前构建文件不检查引用；Linux 与 Windows 原生 CI 分别覆盖平台代码。
 源码加载、类型分析或取消失败均使检查失败，模块以只读模式加载；不执行产品逻辑，也不重写 go.mod/go.sum。
 
 `mise run lint:config` 递归检查 `configs/` 应用配置、`internal/locales/` 语言资源，以及根目录
@@ -509,7 +509,7 @@ mise run doctor
 mise run lint:versions
 ```
 
-随后按[验证矩阵](#实现与检查)补充对应检查，提交统一准确版本声明；平台支持以原生 CI 和六目标发布构建为证。
+随后按[验证矩阵](#实现与检查)补充对应检查，提交统一准确版本声明；平台支持以原生 CI 和四目标发布构建为证。
 gopls 等 Go 后端从固定模块版本在宿主平台编译；非升级任务继续使用已锁定版本。
 README 的 tool-versions 标记与工具显示标签由 lint:versions 解析，同时检查 `[tools]` 和 `[vars]`，修改表格时保留它们。
 Renovate 由管理员启用，覆盖 mise 工具及带 datasource/depName 注释的 npm/PyPI 版本变量；权限不足时人工更新版本声明并完成检查，不放宽检查。
@@ -543,7 +543,7 @@ MYCLI_HOME="$(mktemp -d)" mise exec -- mycli version --json
 ```
 
 安装 URL 的 version 只是选择标签，不能替代实际二进制 version/commit 验证。
-`release:verify` 先核对六归档和 SPDX 最终清单，再在两个独立 mise data/cache 中验证错 SHA 明确失败与
+`release:verify` 先核对四归档和 SPDX 最终清单，再在两个独立 mise data/cache 中验证错 SHA 明确失败与
 正确 SHA 安装成功，解析绝对安装路径并运行 version/commit/help/schema/TOML。归档必须属于最终清单、
 版本一致且 metadata.commit 等于当前 HEAD；发布验收在最终提交后生成 snapshot，后续提交须重建，旧产物会被拒绝。
 以上占位安装示例是人工部署流程；自动验收使用实际 URL 和摘要，不会修改全局 mise 配置。
