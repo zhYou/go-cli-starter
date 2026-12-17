@@ -64,10 +64,6 @@ func VariableLabel(key string) (string, error) {
 		"markdownlint_version":     "markdownlint-cli2",
 		"yamllint_version":         "yamllint",
 		"pre_commit_hooks_version": "pre-commit-hooks",
-		"serena_version":           "Serena",
-		"serena_python_version":    "Serena Python",
-		"graphify_version":         "Graphify",
-		"graphify_python_version":  "Graphify Python",
 	}
 	label, ok := labels[key]
 	if !ok {
@@ -142,13 +138,6 @@ func Spec(key string) (ToolSpec, error) {
 		}, nil
 	case "uv":
 		return ToolSpec{"uv", "uv", `(?m)^uv ([0-9]+\.[0-9]+\.[0-9]+)(?:[ \t\r\n]|$)`, []string{versionFlag}}, nil
-	case "taplo":
-		return ToolSpec{
-			"taplo",
-			"Taplo",
-			`(?m)^taplo ([0-9]+\.[0-9]+\.[0-9]+)(?:[ \t\r\n]|$)`,
-			[]string{versionFlag},
-		}, nil
 	case "syft":
 		return ToolSpec{
 			"syft",

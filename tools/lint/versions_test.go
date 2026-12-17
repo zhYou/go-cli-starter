@@ -34,7 +34,6 @@ func TestVersionsLoadUnifiedTools(t *testing.T) {
 		"node":                                 "26.13.0",
 		"python":                               "3.15.2",
 		"uv":                                   "0.13.7",
-		"taplo":                                "0.10.0",
 		"go:golang.org/x/tools/gopls":          "0.24.0",
 	}, versions.Tools)
 	require.NoError(t, checkVersions(root))

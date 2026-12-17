@@ -116,8 +116,6 @@ func TestTemplateMetadataAndGuidesSurviveRename(t *testing.T) {
 		"SECURITY.md",
 		".github/PULL_REQUEST_TEMPLATE.md",
 		".github/CODEOWNERS.example",
-		".opencode/opencode.json",
-		"docs/adr/0001-shared-agent-rules-client-adapters.md",
 		"docs/maintenance.md",
 	} {
 		//nolint:gosec // G301：测试路径和权限只来自当前临时 fixture，不读取用户文件。
@@ -136,8 +134,6 @@ func TestTemplateMetadataAndGuidesSurviveRename(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, scaffold.TemplateModule, origin.Template)
 	require.Equal(t, "example.com/copied/tool", origin.Module)
-	require.FileExists(t, filepath.Join(dir, ".opencode/opencode.json"))
-	require.FileExists(t, filepath.Join(dir, "docs/adr/0001-shared-agent-rules-client-adapters.md"))
 	require.FileExists(t, filepath.Join(dir, "docs/template-upgrades.md"))
 	require.NoError(t, validateTemplateMetadata(dir))
 }

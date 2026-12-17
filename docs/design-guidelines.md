@@ -9,7 +9,7 @@
 `internal/app/cli` 处理参数和呈现，应用模块定义自己的选项、结果和错误码，消息集中维护在
 `internal/locales/`；`internal/app/session` 组合运行资源。这样业务可直接调用并校验输入，无需导入 Cobra。
 公共机制在 `internal/base`，不得反向依赖 app、command、tools 或 Cobra；运行时外部进程在
-`internal/command`。开发维护入口在根 `tools`，按环境、构建、lint、契约、模板、MCP 和发布划分领域；实际共享的实现放入
+`internal/command`。开发维护入口在根 `tools`，按环境、构建、lint、契约、模板和发布划分领域；实际共享的实现放入
 `tools/internal`。运行时代码及其测试不导入开发包，工具可以复用运行时包；Go 的 internal 导入规则约束工具共享包的使用范围。
 
 例如问候逻辑位于 `internal/app/greeting`，结果 schema 的生成机制位于 `internal/base/schema`，
@@ -320,7 +320,7 @@ CommandContext 默认取消单个进程，并不承诺清理整棵树；errgroup
 
 测试观察真实结果：临时 Git 仓库、真实子进程、文件锁竞争、可控故障和取消。
 配置存在、进程启动或 mock 成功不足以证明安装、清理或资源回收成功。
-Serena 与 Go CLI 补充、应用 HOME 隔离和验证选择统一见[开发说明](development.md#实现与检查)；
+应用 HOME 隔离和验证选择统一见[开发说明](development.md#实现与检查)；
 平台、发布及托管证据见[维护清单](maintenance.md#ci-与验收证据)。
 
 ## 扩展 doctor
