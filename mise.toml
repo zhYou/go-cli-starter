@@ -74,7 +74,7 @@ description = "检查结构体字段逐项声明"
 run = "go run ./tools/lint style"
 
 [tasks."lint:versions"]
-description = "检查工具、模块、工作流和文档的版本声明一致性"
+description = "检查工具、模块、CI 和文档的版本声明一致性"
 run = "go run ./tools/lint versions"
 
 [tasks."lint:test"]
