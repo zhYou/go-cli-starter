@@ -170,7 +170,7 @@ setup 继续显式准备 mise 工具与 Go 模块；npx/uvx 可在外部缓存�
 ## 迁移到 0.6.0：移除客户端与工具集成配置
 
 此版本保持产品 CLI、配置、诊断协议、机器接口和退出码不变，移除开发客户端、MCP、工程技能工作流及固定 worktree
-目录约定，模板只保留通用 Go CLI 开发与发布能力。
+目录约定，模板只保留通用 Go CLI 开发与发布能力；固定 Go 版本升至 1.27.5，修复 Go 1.27.4 标准库漏洞。
 
 1. 删除项目级客户端、MCP 和领域文档适配目录及文件：`.codex/`、`.opencode/`、`.serena/`、`.graphifyignore`、
    `tools/mcp/`、`tools/lint/opencode.go`、`tools/lint/opencode_test.go`、`docs/agents/`、`docs/adr/` 和根目录 `GLOSSARY.md`。
