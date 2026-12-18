@@ -43,7 +43,7 @@ func TestCapturePreservesArgsEnvironmentDirectoryAndBytes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// 路径别名可能允许不同拼写，但必须指向同一目录。
+	// macOS 的 /var 与 /private/var 等路径别名允许不同拼写，但必须指向同一目录。
 	if !os.SameFile(actual, expected) {
 		t.Fatalf("工作目录不同: got=%q want=%q", directory, options.Dir)
 	}

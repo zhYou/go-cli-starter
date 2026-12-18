@@ -14,7 +14,6 @@ go = "1.27.5"
 "go:golang.org/x/tools/gopls" = "0.24.0"
 "go:golang.org/x/vuln/cmd/govulncheck" = "1.9.0"
 golangci-lint = "2.15.0"
-actionlint = "1.7.12"
 goreleaser = "2.19.0"
 syft = "1.55.0"
 node = "26.13.0"
@@ -39,7 +38,7 @@ pre_commit_hooks_version = "6.0.0"
 [tasks.setup]
 description = "安装固定版本的开发工具并下载 Go 依赖"
 run = [
-  "mise install go golangci-lint actionlint goreleaser go:golang.org/x/vuln/cmd/govulncheck syft go:golang.org/x/tools/gopls node python uv",
+  "mise install go golangci-lint goreleaser go:golang.org/x/vuln/cmd/govulncheck syft go:golang.org/x/tools/gopls node python uv",
   "go mod download"
 ]
 
@@ -54,7 +53,7 @@ run = "go run ./tools/build"
 # lint 检查当前源码、资源和声明；lint:test 验证规则自身，只纳入 check。
 [tasks.lint]
 description = "只读检查格式、源码、双语资源、配置、包文档和版本声明"
-depends = ["lint:i18n", "lint:config", "lint:doc", "lint:style", "lint:versions", "lint:text", "lint:workflow"]
+depends = ["lint:i18n", "lint:config", "lint:doc", "lint:style", "lint:versions", "lint:text"]
 run = ["golangci-lint fmt --diff --color=never", "golangci-lint run --allow-serial-runners"]
 
 [tasks."lint:i18n"]
@@ -74,7 +73,7 @@ description = "检查结构体字段逐项声明"
 run = "go run ./tools/lint style"
 
 [tasks."lint:versions"]
-description = "检查工具、模块、CI 和文档的版本声明一致性"
+description = "检查工具、模块和文档的版本声明一致性"
 run = "go run ./tools/lint versions"
 
 [tasks."lint:test"]
@@ -104,8 +103,44 @@ description = "在临时副本中验收初始化、lint、测试、构建和安�
 run = "go run ./tools/template check"
 
 [tasks."release:verify"]
-description = "验证两目标归档、SPDX、SHA-256，并隔离安装宿主归档"
+description = "验证六目标归档、SPDX、SHA-256，并隔离安装宿主归档"
 run = "go run ./tools/release"
+
+[tasks."release:snapshot"]
+description = "在 dist 生成本地发布快照"
+run = "goreleaser release --snapshot --clean --parallelism 2"
+
+[tasks."release:check"]
+description = "生成发布快照并验证六目标归档与宿主安装"
+run = [{ task = "release:snapshot" }, { task = "release:verify" }]
+
+[tasks.security]
+description = "联网扫描 Go 漏洞"
+run = "govulncheck ./..."
+
+[tasks."test:race"]
+description = "运行竞态测试"
+run = "go test -race ./..."
+
+[tasks."test:fuzz"]
+description = "运行五秒 argv fuzz"
+run = "go test ./internal/app/cli -run=^$ -fuzz=FuzzArgv -fuzztime=5s"
+
+[tasks."test:bench"]
+description = "运行没有性能门槛的 benchmark"
+run = "go test ./internal/app/cli -run=^$ -bench=. -benchmem"
+
+[tasks.ci]
+description = "在本地执行完整验证（替代原远端 CI）"
+run = [
+  { task = "doctor" },
+  { task = "check" },
+  { task = "test:race" },
+  { task = "test:fuzz" },
+  { task = "test:bench" },
+  { task = "release:check" },
+  { task = "security" },
+]
 
 # 格式化显式改写；普通 lint 和 check 不调用这些任务。
 [tasks.fmt]
@@ -119,7 +154,7 @@ run = "golangci-lint fmt --color=never"
 [tasks."fmt:text"]
 description = "格式化文本，可指定文件或目录；默认覆盖全部受检文本"
 usage = 'arg "[paths]" var=#true'
-shell = "{{ os(windows='powershell -NoProfile -Command', linux='sh -eu -c') }}"
+shell = "{{ os(windows='powershell -NoProfile -Command', linux='sh -eu -c', macos='sh -eu -c') }}"
 run = """
 npx --yes --package=prettier@{{vars.prettier_version}} --package=@prettier/plugin-xml@{{vars.xml_plugin_version}} --package=prettier-plugin-toml@{{vars.toml_plugin_version}} prettier --write {% if usage.paths | length > 0 %}{% for path in usage.paths %}{% if os() == 'windows' %}'{{ path | replace(from="'", to="''") }}'{% else %}{{ path | quote }}{% endif %} {% endfor %}{% else %}"**/*.{json,xml,toml,md,yaml,yml}" .prettierrc.cjs{% endif %}
 """
@@ -133,13 +168,9 @@ run = [
   { task = "lint:syntax" },
 ]
 
-[tasks."lint:workflow"]
-description = "检查 GitHub Actions 工作流语义，不调用可选脚本检查器"
-run = "actionlint -shellcheck= -pyflakes="
-
 [tasks."lint:syntax"]
 description = "用现成 CLI 检查 JSON、XML、TOML 语法"
-shell = "{{ os(windows='powershell -NoProfile -Command', linux='sh -eu -c') }}"
+shell = "{{ os(windows='powershell -NoProfile -Command', linux='sh -eu -c', macos='sh -eu -c') }}"
 run = '''
 files=$(mktemp)
 trap 'rm -f "$files"' EXIT HUP INT TERM

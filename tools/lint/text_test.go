@@ -85,11 +85,11 @@ func TestTextLintChecksStructureAfterFormatting(t *testing.T) {
 func TestTextTasksCoverFiveFormatsAndExclusions(t *testing.T) {
 	root := textFixture(t)
 	for name, value := range map[string]string{
-		"sample.json":                  `{"value":1}`,
-		"sample.toml":                  "value=1\n",
-		"sample.xml":                   "<root value = \"x\">原有文本 <b>bold</b> 尾部</root>\n",
-		".github/workflows/sample.yml": "on:\n  push:\nshared: &shared\n  value: 1\ncopy: *shared\n",
-		"sample.md":                    "# 中文标题\n\n保留人工换行\n继续同一段。\n\n```json\n这是故意不完整的示例\n```\n",
+		"sample.json":        `{"value":1}`,
+		"sample.toml":        "value=1\n",
+		"sample.xml":         "<root value = \"x\">原有文本 <b>bold</b> 尾部</root>\n",
+		".github/sample.yml": "on:\n  push:\nshared: &shared\n  value: 1\ncopy: *shared\n",
+		"sample.md":          "# 中文标题\n\n保留人工换行\n继续同一段。\n\n```json\n这是故意不完整的示例\n```\n",
 	} {
 		writeTextFixture(t, root, name, value)
 	}

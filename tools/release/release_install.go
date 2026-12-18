@@ -18,7 +18,7 @@ import (
 	"github.com/zhYou/go-cli-starter/internal/base/paths"
 )
 
-// verifyRelease 在两目标归档检查后，以宿主真实安装完成发布验收。
+// verifyRelease 在六目标归档检查后，以宿主真实安装完成发布验收。
 func verifyRelease(dist string) error {
 	snapshot, err := validateReleaseSnapshot(dist)
 	if err != nil {

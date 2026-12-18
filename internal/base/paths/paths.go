@@ -107,6 +107,18 @@ func Resolve(opts Options) (Directories, error) {
 		}, nil
 	}
 	home := env(homeEnvironment)
+	if platform == "darwin" {
+		if !absolute(home) {
+			return fail(homeEnvironment)
+		}
+		support := join(home, "Library", "Application Support", opts.AppName)
+		return Directories{
+			support,
+			join(support, dataDirectory),
+			join(support, stateDirectory),
+			join(home, "Library", "Caches", opts.AppName),
+		}, nil
+	}
 	roots := []struct {
 		env    string
 		suffix string

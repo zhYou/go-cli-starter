@@ -146,8 +146,8 @@ setup 继续显式准备 mise 工具与 Go 模块；npx/uvx 可在外部缓存�
 
 1. 同步 `.github/workflows/ci.yml`、`security.yml` 和 `release.yml`：需要工具子集的 job 通过 mise action 的
    `install_args` 只安装所需工具，随后下载 Go 模块，不再重复运行完整 setup；各 job 的工具范围见
-   [工具链边界](toolchain.md#ci-映射)，`platforms` job 仍安装全部 `[tools]`。
-2. 采用新的 PR 门禁位置，作业分工见[维护清单](maintenance.md#ci-与验收证据)；派生项目须同步
+   [工具链边界](toolchain.md#本地验证映射)，`platforms` job 仍安装全部 `[tools]`。
+2. 采用新的 PR 门禁位置，作业分工见[维护清单](maintenance.md#本地验证与验收证据)；派生项目须同步
    Windows 的 `platform-tests`、`platforms` 作业（doctor、`lint:text` 和构建）。
 3. 合并 `UV_TOOL_DIR`、文本工具外部缓存、浅 checkout 及契约基准按需获取等配置。
 4. 增加并同步 `docs/toolchain.md`，并在 README 与 `docs/development.md` 登记工具链入口；按系统工具、用户工具、
@@ -167,30 +167,32 @@ setup 继续显式准备 mise 工具与 Go 模块；npx/uvx 可在外部缓存�
 或用 `0.5.2` 覆盖业务文件。升级来源以 `v0.5.2` 标签的准确提交为准，
 不把派生项目 HEAD 写作模板来源，也不改写既有 `.template-origin.json`。
 
-## 迁移到 0.6.0：移除客户端与工具集成配置
+## 迁移到 0.6.0：移除客户端与工具集成配置并改为本地验证
 
-此版本保持产品 CLI、配置、诊断协议、机器接口和退出码不变，移除开发客户端、MCP、工程技能工作流、固定 worktree
-目录约定、macOS 支持声明及 arm64 支持，模板只保留通用 Go CLI 开发与发布能力；固定 Go 版本升至 1.27.5，
-修复 Go 1.27.4 标准库漏洞。
+此版本保持产品 CLI、配置、诊断协议、机器接口和退出码不变，移除开发客户端、MCP、工程技能工作流及固定 worktree
+目录约定；保留 Linux、macOS、Windows 的跨平台实现和 amd64/arm64 六目标发布配置，删除 GitHub Actions 验证与发布工作流，
+改由本地 mise 任务完成验证，且当前只保证 Linux 验证通过；固定 Go 版本升至 1.27.5，修复 Go 1.27.4 标准库漏洞。
 
 1. 删除项目级客户端、MCP 和领域文档适配目录及文件：`.codex/`、`.opencode/`、`.serena/`、`.graphifyignore`、
    `tools/mcp/`、`tools/lint/opencode.go`、`tools/lint/opencode_test.go`、`docs/agents/`、`docs/adr/` 和根目录 `GLOSSARY.md`。
 2. 从 `mise.toml` 删除相关任务、版本变量和 `taplo` 工具：`lint:opencode`、`mcp:check`、`mcp:serve`、`mcp:serve:opencode`、
    `graphify`、`graphify:build`、`graphify:update`、`graphify:serve`、`serena_version`、`serena_python_version`、
-   `graphify_version`、`graphify_python_version`；从 `lint` 聚合任务移除 `lint:opencode`，并同步 README 工具表、
-   doctor、版本检查和测试。
-3. 从 `.github/workflows/ci.yml` 删除 `agent-mcp`、`agent-mcp-platforms` 作业及 `check` 汇总中的相应依赖和跳过分支；
-   移除 `UV_PYTHON_INSTALL_DIR` 与独立 Python 缓存描述。`platform-tests` 与 `platforms` 改为仅在 Windows 运行；
-   `.goreleaser.yaml` 删除 `darwin` 目标和 `arm64` 架构，改用 Linux/Windows amd64 两目标归档，同步 `tools/release`、
-   路径布局、build tag、测试和文档，模板不再声明支持 macOS 或 arm64。
+   `graphify_version`、`graphify_python_version`；同时移除 `actionlint`、`lint:workflow` 及工作流版本检查，新增或同步
+   `test:race`、`test:fuzz`、`test:bench`、`security`、`release:snapshot`、`release:check` 和 `ci` 本地任务；同步 README 工具表、
+   doctor、`tools/internal/toolchain`、`tools/lint/versions*` 和测试。
+3. 删除 `.github/workflows/ci.yml`、`security.yml` 和 `release.yml`，GitHub 只保留代码管理；同步移除 `.github/CODEOWNERS.example`
+   的 workflows 条目、`renovate.json` 的 `github-actions` 管理器和 `helpers:pinGitHubActionDigests`，以及
+   `tools/internal/scaffold/scaffold.go` 的 workflow 受管条目。`release:verify` 恢复为六目标归档校验，`.goreleaser.yaml` 保留
+   Linux/macOS/Windows 的 amd64/arm64 目标；从历史恢复 macOS 路径布局、`darwin` build tag、测试夹具和发布目标，保留现有
+   Windows 实现、测试与错误消息，不删除多平台代码。当前只保证 Linux 验证通过，macOS/Windows 原生运行未验证。
 4. 删除 `tools/internal/scaffold/scaffold.go` 的 `managedFiles` 中 `GLOSSARY.md`、`.serena/project.yml` 和 `tools/mcp/*`
    条目，移除相关测试夹具；同步 `.gitignore` 中 `/.worktrees/`、`/graphify-out/`、`/.serena/*` 与
    `!/.serena/project.yml` 条目。
 5. 同步 `AGENTS.md`、`README.md`、`docs/development.md`、`docs/toolchain.md`、`docs/maintenance.md` 和
-   `docs/design-guidelines.md` 中的相关客户端、工具、工程技能及固定 worktree 目录约定；
-   `AGENTS.md` 不再指定统一 worktree 目录，由所用客户端或工具决定。
-6. 修改文本后运行 `fmt:text`、`lint:text`、`lint:workflow`、`lint:versions` 和完整 `check`；
-   运行宿主 `go test -race ./...` 并核对平台 CI。
+   `docs/design-guidelines.md` 中的客户端、工具、工程技能、固定 worktree 目录约定及本地验证说明；
+   `AGENTS.md` 不再指定统一 worktree 目录，由所用客户端或工具决定，并明确本地完整验证入口为 `mise run ci`。
+6. 修改文本后运行 `fmt:text`、`lint:text`、`lint:versions` 和完整 `check`；在 Linux 上运行 `mise run ci` 本地完整验证，
+   包括 race、fuzz、benchmark、六目标发布归档验收和漏洞扫描。
 
 无需重新运行 `template:init` 或用 `0.6.0` 覆盖业务文件。升级来源以 `v0.6.0` 标签的准确提交为准；
 不把派生项目 HEAD 写作模板来源，也不改写既有 `.template-origin.json`。

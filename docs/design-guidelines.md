@@ -304,7 +304,7 @@ FailFast=true 固定首先触发终止的原因并取消其他工作，收尾期
 collect-all 遇到父取消仍中止批量。自身 deadline 记 Canceled+Err，尚未开始就因批量取消的项记 Skipped。
 并发共用输入时调用方提供并发安全 reader，输出按项隔离。
 
-Linux 的自有进程组清理普通后代并 Wait 直接子进程；未收养僵尸由 OS 回收。
+Linux/macOS 的自有进程组清理普通后代并 Wait 直接子进程；未收养僵尸由 OS 回收。
 setsid/detach 或交给外部服务的进程不在保证内。Windows 10/Server 2016+ 在创建时绑定私有 Job、
 限制继承句柄，以挂起主线程准备监控后恢复；不支持嵌套 Job 时启动前失败。
 Windows 终止失败先关闭 Job 再等待根进程，返回前验证活动进程清空，异常与超时保留错误。
@@ -321,7 +321,7 @@ CommandContext 默认取消单个进程，并不承诺清理整棵树；errgroup
 测试观察真实结果：临时 Git 仓库、真实子进程、文件锁竞争、可控故障和取消。
 配置存在、进程启动或 mock 成功不足以证明安装、清理或资源回收成功。
 应用 HOME 隔离和验证选择统一见[开发说明](development.md#实现与检查)；
-平台、发布及托管证据见[维护清单](maintenance.md#ci-与验收证据)。
+平台、发布及托管证据见[维护清单](maintenance.md#本地验证与验收证据)。
 
 ## 扩展 doctor
 
