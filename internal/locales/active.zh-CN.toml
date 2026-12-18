@@ -61,9 +61,6 @@ other = "显示语言：zh-CN、en（zh 为别名）"
 ["cli.language"]
 other = "不支持的语言 {{.Value}}：请选择 zh-CN 或 en"
 
-["cli.log_config"]
-other = "日志配置无效"
-
 ["cli.log_level"]
 other = "日志级别：debug、info、warn、error"
 
