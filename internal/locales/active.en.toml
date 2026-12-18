@@ -61,9 +61,6 @@ other = "Language: zh-CN, en (zh is an alias)"
 ["cli.language"]
 other = "Unsupported language {{.Value}}: choose zh-CN or en"
 
-["cli.log_config"]
-other = "Invalid logging configuration"
-
 ["cli.log_level"]
 other = "Log level: debug, info, warn, error"
 

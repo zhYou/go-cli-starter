@@ -18,6 +18,7 @@
 
 | 记录                                                                            | 涉及内容                                            |
 | ------------------------------------------------------------------------------- | --------------------------------------------------- |
+| [首次结果结构基线](compatibility/changes/2026-10-29-result-schema.json)         | 首次建立机器契约基线并公开 greet、version 结果结构  |
 | [CLI 基础](compatibility/changes/2026-10-30-cli-foundations.json)               | lang、info 默认值及应用 v0.1.0→v0.2.0 决策          |
 | [消息与默认语言](compatibility/changes/2026-11-02-i18n-config.json)             | 默认语言由 zh-CN 改为 en                            |
 | [发现能力与 doctor](compatibility/changes/2026-11-02-cli-discovery-doctor.json) | doctor 报告、completion shell 子命令、帮助与 schema |
