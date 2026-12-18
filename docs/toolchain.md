@@ -2,13 +2,13 @@
 
 本文说明系统工具、用户工具、mise、按需执行的 npx/uvx 工具和 Go 生态之间的安装与运行关系。
 准确版本以 [README 工具表](../README.md#本地环境) 和 [mise.toml](../mise.toml) 为唯一来源；
-本地检查、CI 与发布使用同一组声明，不在不同入口维护第二份版本清单。
+本地检查与发布使用同一组声明，不在不同入口维护第二份版本清单。
 
 ## 分层模型
 
 | 层                | 所有者与版本来源                      | 安装位置                            | 项目中的用途                                       |
 | ----------------- | ------------------------------------- | ----------------------------------- | -------------------------------------------------- |
-| 系统与宿主工具    | 操作系统、开发机或 GitHub runner      | 系统 PATH                           | Git、shell、C 编译器等基础能力；项目只检查必需能力 |
+| 系统与宿主工具    | 操作系统或开发机                      | 系统 PATH                           | Git、shell、C 编译器等基础能力；项目只检查必需能力 |
 | 用户工具          | 用户自行安装和维护                    | 用户 PATH、用户级安装目录           | mise、gh                                           |
 | 项目 mise 工具    | 仓库通过 `mise.toml [tools]` 精确声明 | mise 数据目录，按 checkout 激活     | Go、固定开发 CLI 和语言运行时                      |
 | 按需 npx/uvx 工具 | 仓库通过 `mise.toml [vars]` 精确声明  | npm、uv 和 Python 外部缓存          | Prettier、文本检查及插件                           |
@@ -16,7 +16,8 @@
 | 仓库 Go 开发工具  | 与产品代码同仓库、同模块              | 由 Go 临时编译并通过 mise task 调用 | 配置检查、契约、模板、发布和文档规则               |
 
 系统、用户和项目工具的边界按“谁负责升级”划分。项目不安装或复制用户级工具、技能、模型、凭据和权限，
-也不把个人路径写入模板。`mise` 自身是用户工具；仓库只声明最低版本，CI 只固定用于引导的 mise 版本。
+也不把个人路径写入模板。`mise` 自身是用户工具；仓库只声明最低版本。
+当前本地验证以 Linux 开发环境为准；macOS/Windows 保留实现与发布配置，原生运行未验证。
 
 ## 安装与激活
 
@@ -39,7 +40,7 @@ Git + 用户安装的 mise
 
 - `[tools]` 中的条目由 mise 安装，适合需要稳定 PATH、跨任务复用或原生版本探测的工具。
 - `[vars]` 中的条目由 npx/uvx 按调用准备，适合文本格式器、检查器和插件。
-- `npx` 与 `uvx` 可以按需联网，但缓存和隔离工具环境位于用户或 CI 的外部目录，不创建项目内 `node_modules`、`.venv` 或 npm 工程。
+- `npx` 与 `uvx` 可以按需联网，但缓存和隔离工具环境位于用户的外部目录，不创建项目内 `node_modules`、`.venv` 或 npm 工程。
 
 ## Go 生态
 
@@ -49,7 +50,7 @@ Go 工具链、应用依赖和 Go 开发工具属于三个不同范围：
 - 产品依赖由 `go.mod` 和 `go.sum` 管理，随程序和测试编译。
 - gopls、govulncheck 等通过 `go:` 后端由 mise 安装。它们是开发 CLI，不写入产品 `go.mod`，也不成为发布程序依赖。
 - `tools/` 下的检查器是仓库 Go 代码，可以复用运行时包；运行时代码和测试不反向依赖开发包。
-- GoReleaser 编译两个发布目标，Syft 生成 SPDX；最终二进制不依赖 Go、mise、Node、Python 或 uv。
+- GoReleaser 编译六个发布目标（Linux、macOS、Windows 的 amd64/arm64），Syft 生成 SPDX；最终二进制不依赖 Go、mise、Node、Python 或 uv。
 - 源码安装 `go install <module>/cmd/<name>@<version>` 只要求调用者提供兼容的 Go 工具链。
 
 常用关系如下：
@@ -58,32 +59,30 @@ Go 工具链、应用依赖和 Go 开发工具属于三个不同范围：
 | ------------ | -------------- | ------------------------------------------ |
 | Go           | 项目 mise 工具 | 构建、测试、`go run ./tools/...`、源码安装 |
 | gopls        | 项目 mise 工具 | 当前 checkout 的 Go CLI 查询               |
-| govulncheck  | 项目 mise 工具 | Security workflow 和发布前漏洞扫描         |
-| GoReleaser   | 项目 mise 工具 | CI snapshot、标签发布和本地归档验收        |
+| govulncheck  | 项目 mise 工具 | 本地 security 任务和发布前漏洞扫描         |
+| GoReleaser   | 项目 mise 工具 | 本地 snapshot、归档验收和人工发布          |
 | Syft         | 项目 mise 工具 | GoReleaser 发布流程中的 SBOM               |
 | Node.js      | 项目 mise 工具 | npx 和 Markdown 文本检查                   |
 | Python 与 uv | 项目 mise 工具 | uvx 入口和文本检查                         |
-| gh           | 用户工具       | Issue、PR、Actions 和发布查询或管理        |
+| gh           | 用户工具       | Issue、PR 查询或人工发布管理               |
 
-## CI 映射
+## 本地验证映射
 
-GitHub Actions 中的 `jdx/mise-action` 负责安装 mise 本体。需要工具子集的作业通过 `install_args` 只安装自身需要的
-`[tools]` 子集，随后下载 Go 模块；`platforms` 作业安装全部 `[tools]`。不再在 action 安装完整工具集后重复调用
-`mise run setup`。
+GitHub 仅用于代码管理，不运行 Actions、远端 CI 或发布工作流。本地验证通过 mise task 组织：
 
-| CI 作业          | 主要工具与验收                                                    |
-| ---------------- | ----------------------------------------------------------------- |
-| `source`         | Go、lint、文本工具、GoReleaser 配置；源码、契约和模板副本完整检查 |
-| `race`           | Go、Node、Python、uv；竞态测试及测试内调用的文本任务              |
-| `fuzz-benchmark` | Go；短时 fuzz 和 benchmark                                        |
-| `package`        | Go、GoReleaser、Syft；两目标 snapshot 与归档验收                  |
-| `platform-tests` | Go、Node、Python、uv；Windows 原生关键路径，main/release 全量测试 |
-| `platforms`      | 全部 `[tools]`；Windows 原生 doctor、文本检查与构建               |
-| `vulnerability`  | Go、govulncheck；PR、main 更新和每日漏洞扫描                      |
+| 本地任务                                                | 主要工具与验收                                                                |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `ci`                                                    | 聚合 doctor、check、test:race、test:fuzz、test:bench、release:check、security |
+| `doctor`                                                | 全部 `[tools]` 与用户工具状态；环境与固定版本检查                             |
+| `check`                                                 | Go、lint、文本工具、GoReleaser 配置；源码、契约和模板副本完整检查             |
+| `test:race`                                             | Go、Node、Python、uv；竞态测试及测试内调用的文本任务                          |
+| `test:fuzz` / `test:bench`                              | Go；短时 fuzz 和 benchmark                                                    |
+| `release:snapshot` / `release:check` / `release:verify` | Go、GoReleaser、Syft；六目标 snapshot、归档验收及宿主安装                     |
+| `security`                                              | Go、govulncheck；联网漏洞扫描                                                 |
 
-开发者个人工具不进入基础 CI 必需工具集。
-同一 PR 的新提交会取消旧运行；标题和描述编辑不触发完整重跑，因为检查内容不读取这些字段。
-缓存只复用 mise、Go、lint、npx 和 uvx 的下载、工具环境或编译产物，命中缓存不会跳过任何检查。
+开发者个人工具不进入基础验证必需工具集。当前只保证 Linux 验证通过；macOS/Windows 保留实现、build tag、
+测试和发布目标，原生运行不在本地保证范围内。缓存只复用 mise、Go、lint、npx 和 uvx 的下载、工具环境或编译产物，
+命中缓存不会跳过任何检查；缓存不包含应用状态、诊断文件或发布资产。
 
 ## 新增或升级工具
 
@@ -97,7 +96,7 @@ GitHub Actions 中的 `jdx/mise-action` 负责安装 mise 本体。需要工具�
 | 仅本仓库使用的静态检查、验收或生成逻辑   | `tools/` 下的 Go 命令，由 mise task 编排 |
 | 个人编辑器、模型或凭据                   | 用户级安装；项目不配置或复制             |
 
-升级项目工具时同步 README 受检版本表、doctor 预期、CI 引导和对应测试，再运行 `mise run setup`、
+升级项目工具时同步 README 受检版本表、doctor 预期和对应测试，再运行 `mise run setup`、
 `mise run doctor`、`mise run lint:versions` 以及验证矩阵要求的检查。不得通过放宽版本、关闭自动安装检查
 或把用户配置复制进仓库来绕过依赖问题。
 
@@ -107,8 +106,7 @@ GitHub Actions 中的 `jdx/mise-action` 负责安装 mise 本体。需要工具�
 mise current
 mise run doctor
 mise run lint:versions
-mise run lint:workflow
 ```
 
 `mise current` 显示当前 checkout 激活的版本；`doctor` 区分必需工具和可选的用户工具；
-`lint:versions` 核对 TOML、README、Go 声明和 CI 引导；`lint:workflow` 检查 Actions YAML 语义。
+`lint:versions` 核对 TOML、README 和 Go 声明的一致性。

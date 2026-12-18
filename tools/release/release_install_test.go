@@ -31,7 +31,7 @@ func TestReleaseRejectsUnlistedInstallArchive(t *testing.T) {
 	}
 	unlisted := appName + "_9.9.9_" + runtime.GOOS + "_" + runtime.GOARCH + extension
 	require.NoError(t, os.WriteFile(filepath.Join(dir, unlisted), []byte("未列入最终校验清单的宿主归档"), 0o600))
-	require.NoError(t, checkReleaseSnapshot(dir), "原有两目标清单依然有效")
+	require.NoError(t, checkReleaseSnapshot(dir), "原有六目标清单依然有效")
 	err := verifyRelease(dir)
 	require.NoFileExists(t, marker, "未列入清单的归档不得到达任何 mise 安装调用")
 	require.ErrorContains(t, err, "发布元数据版本与校验清单不一致")
@@ -82,7 +82,7 @@ func TestReleaseRejectsMixedManifestVersionsBeforeInstall(t *testing.T) {
 	host := fixtureHostArchive()
 	changed := strings.Replace(host, "_0.1.0_", "_9.9.9_", 1)
 	require.NoError(t, os.Rename(filepath.Join(dir, host), filepath.Join(dir, changed)))
-	// 同步归档与 SPDX 的名称及摘要，保留两个目标，只制造版本混合。
+	// 同步归档与 SPDX 的名称及摘要，保留六个目标，只制造版本混合。
 	//nolint:gosec // G304：只读取当前测试生成的归档 SPDX fixture。
 	sbom, err := os.ReadFile(filepath.Join(dir, host+".spdx.json"))
 	require.NoError(t, err)

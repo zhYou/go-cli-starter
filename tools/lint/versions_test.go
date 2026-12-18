@@ -27,7 +27,6 @@ func TestVersionsLoadUnifiedTools(t *testing.T) {
 	require.Equal(t, map[string]string{
 		"go":                                   "1.27.5",
 		"golangci-lint":                        "2.15.0",
-		"actionlint":                           "1.7.12",
 		"goreleaser":                           "2.19.0",
 		"go:golang.org/x/vuln/cmd/govulncheck": "1.9.0",
 		"syft":                                 "1.55.0",
@@ -96,24 +95,6 @@ func TestVersionsRequireTaskVariableBindings(t *testing.T) {
 	}
 }
 
-func TestVersionsRejectCIMismatch(t *testing.T) {
-	root := versionFixture(t)
-	path := filepath.Join(root, ".github/workflows/ci.yml")
-	//nolint:gosec // G304：路径仅来自当前测试创建的临时项目，不读取用户文件。
-	data, err := os.ReadFile(path)
-	require.NoError(t, err)
-	//nolint:gosec // G703：只修改临时 fixture 的固定 CI 配置，用于验证版本不一致。
-	require.NoError(
-		t,
-		os.WriteFile(
-			path,
-			[]byte(strings.ReplaceAll(string(data), "version: 2026.10.21", "version: 2026.10.20")),
-			0o600,
-		),
-	)
-	require.ErrorContains(t, checkVersions(root), "CI mise 版本不一致")
-}
-
 func TestHistoricalVersionTextIsNotCurrentDeclaration(t *testing.T) {
 	root := versionFixture(t)
 	path := filepath.Join(root, "docs/history.md")
@@ -180,7 +161,7 @@ func TestVersionsGoToolchain(t *testing.T) {
 func versionFixture(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
-	for _, name := range []string{"mise.toml", "go.mod", "README.md", "AGENTS.md", ".github/workflows/ci.yml", ".github/workflows/release.yml"} {
+	for _, name := range []string{"mise.toml", "go.mod", "README.md", "AGENTS.md"} {
 		dest := filepath.Join(root, name)
 		//nolint:gosec // G301：临时测试目录或可执行 fixture 明确模拟项目文件权限，不保存用户数据。
 		require.NoError(t, os.MkdirAll(filepath.Dir(dest), 0o755))

@@ -175,6 +175,7 @@ func TestTemplateExecutablePath(t *testing.T) {
 		name     string
 	}{
 		{platform: "linux", name: "app-check"},
+		{platform: "darwin", name: "app-check"},
 		{platform: "windows", name: "app-check.exe"},
 	} {
 		t.Run(tc.platform, func(t *testing.T) {

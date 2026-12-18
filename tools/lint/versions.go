@@ -10,7 +10,6 @@ import (
 	"github.com/zhYou/go-cli-starter/tools/internal/toolchain"
 
 	"github.com/pelletier/go-toml/v2"
-	"go.yaml.in/yaml/v3"
 	"golang.org/x/mod/modfile"
 	"golang.org/x/mod/semver"
 )
@@ -62,7 +61,7 @@ func checkVersions(root string) error {
 			table[strings.TrimSpace(cells[1])] = strings.TrimSpace(cells[2])
 		}
 	}
-	expected := map[string]string{"mise（本地最低版本、CI 固定版本）": versions.MiseMinimum}
+	expected := map[string]string{"mise（最低版本）": versions.MiseMinimum}
 	for key, want := range versions.Tools {
 		spec, err := toolchain.Spec(key)
 		if err != nil {
@@ -90,42 +89,6 @@ func checkVersions(root string) error {
 	match := regexp.MustCompile(`mise ([0-9]+\.[0-9]+\.[0-9]+) 或更新版本`).FindSubmatch(data)
 	if len(match) != 2 || string(match[1]) != versions.MiseMinimum {
 		return fmt.Errorf("AGENTS 的 mise 最低版本不一致")
-	}
-	paths, err := filepath.Glob(filepath.Join(root, ".github/workflows/*.y*ml"))
-	if err != nil {
-		return err
-	}
-	count := 0
-	for _, path := range paths {
-		//nolint:gosec // G304：开发任务只读取调用者指定的项目目录或本地构建 fixture，不作为服务接收外部路径。
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		var workflow struct {
-			Jobs map[string]struct {
-				Steps []struct {
-					Uses string            `yaml:"uses"`
-					With map[string]string `yaml:"with"`
-				} `yaml:"steps"`
-			} `yaml:"jobs"`
-		}
-		if err := yaml.Unmarshal(data, &workflow); err != nil {
-			return err
-		}
-		for _, job := range workflow.Jobs {
-			for _, step := range job.Steps {
-				if strings.HasPrefix(step.Uses, "jdx/mise-action@") {
-					count++
-					if step.With[miseActionVersionField] != versions.MiseMinimum {
-						return fmt.Errorf("%s 的 CI mise 版本不一致", path)
-					}
-				}
-			}
-		}
-	}
-	if count == 0 {
-		return fmt.Errorf("未找到 CI mise 引导声明")
 	}
 	return nil
 }

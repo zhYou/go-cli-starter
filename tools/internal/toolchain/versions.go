@@ -106,13 +106,6 @@ func Spec(key string) (ToolSpec, error) {
 			`\bgolangci-lint has version ([0-9]+\.[0-9]+\.[0-9]+)(?:[ \t\r\n]|$)`,
 			[]string{versionCommand},
 		}, nil
-	case actionlintProgram:
-		return ToolSpec{
-			actionlintProgram,
-			actionlintProgram,
-			plainVersionPattern,
-			[]string{"-version"},
-		}, nil
 	case releaseProgram:
 		return ToolSpec{
 			releaseProgram,

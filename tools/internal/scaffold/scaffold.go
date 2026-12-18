@@ -33,8 +33,6 @@ var managedFiles = []string{
 	"internal/app/cli/completion_protocol_test.go",
 	"internal/app/cli/doctor.go",
 	"internal/app/cli/doctor_test.go",
-	".github/workflows/ci.yml",
-	".github/workflows/release.yml",
 	"tools/internal/acceptance/acceptance.go",
 	"tools/release/constants.go",
 	"tools/release/release_install.go",

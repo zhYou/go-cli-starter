@@ -25,15 +25,15 @@ mise run check
 
 [安装 mise](https://mise.jdx.dev/getting-started.html)。mise、Git、gh 由用户维护；
 mise 安装声明的运行时、Go 和原生工具；文本工具通过固定版本的 npx/uvx 在外部缓存按需准备。
-各层所有权、依赖方向和 CI 工具子集见[工具链边界](docs/toolchain.md)。
+各层所有权、依赖方向和本地验证映射见[工具链边界](docs/toolchain.md)。
 
 <!-- tool-versions:start -->
 
 预装工具的版本门槛：
 
-| 工具                              | 固定版本   |
-| --------------------------------- | ---------- |
-| mise（本地最低版本、CI 固定版本） | 2026.10.21 |
+| 工具             | 固定版本   |
+| ---------------- | ---------- |
+| mise（最低版本） | 2026.10.21 |
 
 开发工具：
 
@@ -41,7 +41,6 @@ mise 安装声明的运行时、Go 和原生工具；文本工具通过固定版
 | -------------------- | -------- |
 | Go                   | 1.27.5   |
 | golangci-lint        | 2.15.0   |
-| actionlint           | 1.7.12   |
 | GoReleaser           | 2.19.0   |
 | govulncheck          | 1.9.0    |
 | Syft                 | 1.55.0   |
@@ -145,8 +144,10 @@ exporter = "none" # none、file
 | 平台 | 配置目录 | 数据 / 状态 / 缓存 |
 | --- | --- | --- |
 | Linux | `$XDG_CONFIG_HOME/go-cli-starter`，默认 `~/.config/go-cli-starter` | 对应 XDG 根；默认 `~/.local/share`、`~/.local/state`、`~/.cache` 下的应用目录 |
+| macOS | `~/Library/Application Support/go-cli-starter` | 配置目录下 data、state；`~/Library/Caches/go-cli-starter` |
 | Windows | `%APPDATA%/go-cli-starter` | `%LOCALAPPDATA%/go-cli-starter` 下 data、state、cache |
 
+保留 Linux、macOS、Windows 的实现与 amd64/arm64 发布配置；当前本地验证只保证 Linux 通过，macOS/Windows 原生运行未验证。
 `GO_CLI_STARTER_HOME` 可指定绝对私有根：配置文件位于根下，数据、状态和缓存分别位于 data、state、cache。
 改名为 mycli 后使用 `MYCLI_HOME`。相对应用 HOME 会报错；Linux 相对 XDG 变量回退到 HOME。此目录与程序安装位置无关。
 
@@ -165,22 +166,23 @@ GO_CLI_STARTER_HOME="$example_home" ./bin/go-cli-starter greet --name Codex --la
 优先使用已有 task；直接调用项目纳管工具使用 `mise exec -- <命令>`，Git、gh 等其他命令直接执行。
 task 内由 mise 提供工具环境，无需额外包装。
 
-| 命令                                                         | 用途                                             |
-| ------------------------------------------------------------ | ------------------------------------------------ |
-| `mise run setup` / `mise run doctor`                         | 显式准备并检查环境                               |
-| `mise run build`                                             | 构建到 bin，注入版本信息                         |
-| `mise run fmt`                                               | 显式格式化 Go 和 JSON、XML、TOML、Markdown、YAML |
-| `mise run lint`                                              | 只读检查 Go、五类文本、工作流语义、资源和声明    |
-| `mise run check`                                             | 完整源码、测试、构建、契约与模板验收             |
-| `mise run template:init --module <模块路径> --name <命令名>` | 初始化模板身份                                   |
+| 命令                                                         | 用途                                                                 |
+| ------------------------------------------------------------ | -------------------------------------------------------------------- |
+| `mise run setup` / `mise run doctor`                         | 显式准备并检查环境                                                   |
+| `mise run build`                                             | 构建到 bin，注入版本信息                                             |
+| `mise run fmt`                                               | 显式格式化 Go 和 JSON、XML、TOML、Markdown、YAML                     |
+| `mise run lint`                                              | 只读检查 Go、五类文本、资源和声明                                    |
+| `mise run check`                                             | 完整源码、测试、构建、契约与模板验收                                 |
+| `mise run ci`                                                | 本地执行 doctor、源码检查、race、fuzz、benchmark、发布验收和漏洞扫描 |
+| `mise run template:init --module <模块路径> --name <命令名>` | 初始化模板身份                                                       |
 
 完整任务表、直接工具命令和按改动选择的检查见[开发说明](docs/development.md#开发命令)。
-本地检查不等于全部 CI；平台运行、发布、安全和托管要求见[维护清单](docs/maintenance.md)。
+本地完整验证与发布要求见[维护清单](docs/maintenance.md#本地验证与验收证据)；远端不运行 CI 或发布工作流，GitHub 仅用于代码管理。
 
 ## 发布
 
-维护者确认发布后推送 `v*` 标签，Release 先运行完整 CI 和 Security，再发布 Linux、Windows 的 amd64 产物。
-归档附带配置示例、SPDX、校验和及来源证明；验证命令、权限和失败重试见[发布流程](docs/maintenance.md#升级和发布)。
+维护者确认发布后完成本地完整验证和六目标发布归档验收，再按需创建并推送 `v*` 标签或人工分发产物。
+归档包含 Linux、macOS、Windows 的 amd64/arm64 目标及配置示例、SPDX、校验和；验证步骤见[发布流程](docs/maintenance.md#升级和发布)。
 目标项目发布前须配置自己的 GitHub origin、安全报告入口和托管规则。模板没有预选许可证，按项目需要添加。
 
 ## 文档导航
@@ -193,7 +195,7 @@ task 内由 mise 提供工具环境，无需额外包装。
 | [工具链边界](docs/toolchain.md)       | 系统、用户、mise、npx/uvx 与 Go 生态 |
 | [兼容性规则](docs/compatibility.md)   | 机器接口与变更记录                   |
 | [模板升级](docs/template-upgrades.md) | 来源记录、旧事务和迁移步骤           |
-| [维护清单](docs/maintenance.md)       | 托管配置、CI、发布与验收证据         |
+| [维护清单](docs/maintenance.md)       | 托管配置、本地验证、发布与验收证据   |
 | [安全报告](SECURITY.md)               | 目标项目须填写的私密报告入口         |
 
 模板版本为 0.6.0；TUI 暂不在范围内。

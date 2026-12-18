@@ -9,7 +9,6 @@ const (
 	versionFlag         = "--version"
 	govulncheckProgram  = "govulncheck"
 	lintProgram         = "golangci-lint"
-	actionlintProgram   = "actionlint"
 	plainVersionPattern = `(?m)^([0-9]+\.[0-9]+\.[0-9]+)(?:[ \t\r\n]|$)`
 	goplsProgram        = "gopls"
 	versionCommand      = "version"
