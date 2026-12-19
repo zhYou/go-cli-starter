@@ -17,7 +17,7 @@ func main() {
 
 func run(args []string) error {
 	if len(args) != 1 {
-		return fmt.Errorf("用法：lint <i18n|config|doc|style|versions|test>")
+		return fmt.Errorf("用法：lint <i18n|config|doc|style|versions|links|test>")
 	}
 	switch args[0] {
 	case "i18n":
@@ -30,9 +30,11 @@ func run(args []string) error {
 		return checkDocumentation(".")
 	case "versions":
 		return checkVersions(".")
+	case "links":
+		return checkLinks(".")
 	case "test":
 		return checkRules(context.Background())
 	default:
-		return fmt.Errorf("用法：lint <i18n|config|doc|style|versions|test>，未知检查 %q", args[0])
+		return fmt.Errorf("用法：lint <i18n|config|doc|style|versions|links|test>，未知检查 %q", args[0])
 	}
 }

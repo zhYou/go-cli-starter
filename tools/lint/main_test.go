@@ -40,3 +40,12 @@ func TestDocCheckTaskReportsDocumentationFailures(t *testing.T) {
 	require.NoError(t, os.WriteFile("doc.go", []byte("package feature\n"), 0o600))
 	require.ErrorContains(t, run([]string{"doc"}), "包说明不能为空")
 }
+
+func TestLinksCheckTaskReportsBrokenLink(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	require.NoError(t, os.WriteFile("README.md", []byte("# 首页\n\n[缺失](missing.md)\n"), 0o600))
+	require.ErrorContains(t, run([]string{"links"}), "missing.md")
+	require.NoError(t, os.WriteFile("missing.md", []byte("# 存在\n"), 0o600))
+	require.NoError(t, run([]string{"links"}))
+}

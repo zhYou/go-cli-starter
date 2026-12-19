@@ -16,14 +16,13 @@
 
 ## 记录与迁移
 
-| 记录                                                                            | 涉及内容                                            |
-| ------------------------------------------------------------------------------- | --------------------------------------------------- |
-| [首次结果结构基线](compatibility/changes/2026-10-29-result-schema.json)         | 首次建立机器契约基线并公开 greet、version 结果结构  |
-| [CLI 基础](compatibility/changes/2026-10-30-cli-foundations.json)               | lang、info 默认值及应用 v0.1.0→v0.2.0 决策          |
-| [消息与默认语言](compatibility/changes/2026-11-02-i18n-config.json)             | 默认语言由 zh-CN 改为 en                            |
-| [发现能力与 doctor](compatibility/changes/2026-11-02-cli-discovery-doctor.json) | doctor 报告、completion shell 子命令、帮助与 schema |
-
-[0.4.0 诊断契约记录](compatibility/changes/2026-11-07-diagnostic-contract.json)声明 stderr 文本转 JSONL 的破坏变更；schema_version 仍为 1。
+| 记录                                                                            | 涉及内容                                                               |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [首次结果结构基线](compatibility/changes/2026-10-29-result-schema.json)         | 首次建立机器契约基线并公开 greet、version 结果结构                     |
+| [CLI 基础](compatibility/changes/2026-10-30-cli-foundations.json)               | lang、info 默认值及应用 v0.1.0→v0.2.0 决策                             |
+| [消息与默认语言](compatibility/changes/2026-11-02-i18n-config.json)             | 默认语言由 zh-CN 改为 en                                               |
+| [发现能力与 doctor](compatibility/changes/2026-11-02-cli-discovery-doctor.json) | doctor 报告、completion shell 子命令、帮助与 schema                    |
+| [诊断契约（0.4.0）](compatibility/changes/2026-11-07-diagnostic-contract.json)  | `--json` 的 stderr 从文本改为 JSONL（破坏变更），schema_version 仍为 1 |
 
 迁移步骤和旧初始化事务恢复见[模板升级](template-upgrades.md)。模板版本独立于应用发布版本，兼容记录不代表已创建标签或发布；
 派生项目的检查依赖已提交基线与记录，不推测不存在的版本或历史快照。

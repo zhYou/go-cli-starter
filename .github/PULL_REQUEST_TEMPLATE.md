@@ -8,4 +8,4 @@
 
 ## 验证
 
-记录实际执行的检查和结果；未执行或失败的检查须说明原因。验证要求见[验证矩阵](../docs/development.md#实现与检查)，发布变更补充 snapshot 和 release:verify 结果。
+记录实际执行的分级检查和结果；未执行或失败的检查须说明原因，并注明 Linux 已验证及非 Linux 平台未原生验证的范围。验证要求见[验证矩阵](../docs/development.md#实现与检查)，发布或工具链变更补充 `mise run release:check` 或 `mise run ci` 结果。

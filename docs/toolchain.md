@@ -9,7 +9,7 @@
 | 层                | 所有者与版本来源                      | 安装位置                            | 项目中的用途                                       |
 | ----------------- | ------------------------------------- | ----------------------------------- | -------------------------------------------------- |
 | 系统与宿主工具    | 操作系统或开发机                      | 系统 PATH                           | Git、shell、C 编译器等基础能力；项目只检查必需能力 |
-| 用户工具          | 用户自行安装和维护                    | 用户 PATH、用户级安装目录           | mise、gh                                           |
+| 用户工具          | 用户自行安装和维护                    | 用户 PATH、用户级安装目录           | mise、gh、可选的 rg                                |
 | 项目 mise 工具    | 仓库通过 `mise.toml [tools]` 精确声明 | mise 数据目录，按 checkout 激活     | Go、固定开发 CLI 和语言运行时                      |
 | 按需 npx/uvx 工具 | 仓库通过 `mise.toml [vars]` 精确声明  | npm、uv 和 Python 外部缓存          | Prettier、文本检查及插件                           |
 | Go 模块依赖       | `go.mod` 声明、`go.sum` 校验          | Go 模块缓存                         | 产品程序、测试和仓库 Go 工具的库依赖               |
@@ -33,8 +33,11 @@ Git + 用户安装的 mise
 ```
 
 `mise.toml` 关闭锁文件、任务自动安装和 exec 自动安装。首次准备、工具版本变化或 Go 模块变化后显式运行
-`mise run setup`；它安装 `[tools]` 并下载 Go 模块。普通任务不会因缺少工具而隐式下载，失败会直接报告。
-`GOTOOLCHAIN=local` 阻止 Go 命令下载另一套工具链。
+`mise run setup`；它安装 `[tools]` 并下载 Go 模块。声明未变且环境已准备时不重复安装，普通任务不会因缺少工具而隐式下载，
+失败会直接报告。`GOTOOLCHAIN=local` 阻止 Go 命令下载另一套工具链。基础检查不依赖用户级开发客户端或技能。
+
+隔离 worktree 位于主仓库路径之外时，mise 已安装的工具与 Go 模块缓存会自动复用，但新目录路径默认未受信任。
+执行项目命令时传入 `MISE_TRUSTED_CONFIG_PATHS="$PWD"` 临时信任当前 worktree，不要写入用户的持久信任配置。
 
 `[tools]` 和 `[vars]` 都使用准确版本。区别是生命周期的控制点：
 
@@ -55,16 +58,17 @@ Go 工具链、应用依赖和 Go 开发工具属于三个不同范围：
 
 常用关系如下：
 
-| 工具         | 归属           | 直接消费者                                 |
-| ------------ | -------------- | ------------------------------------------ |
-| Go           | 项目 mise 工具 | 构建、测试、`go run ./tools/...`、源码安装 |
-| gopls        | 项目 mise 工具 | 当前 checkout 的 Go CLI 查询               |
-| govulncheck  | 项目 mise 工具 | 本地 security 任务和发布前漏洞扫描         |
-| GoReleaser   | 项目 mise 工具 | 本地 snapshot、归档验收和人工发布          |
-| Syft         | 项目 mise 工具 | GoReleaser 发布流程中的 SBOM               |
-| Node.js      | 项目 mise 工具 | npx 和 Markdown 文本检查                   |
-| Python 与 uv | 项目 mise 工具 | uvx 入口和文本检查                         |
-| gh           | 用户工具       | Issue、PR 查询或人工发布管理               |
+| 工具         | 归属             | 直接消费者                                                                                                         |
+| ------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Go           | 项目 mise 工具   | 构建、测试、`go run ./tools/...`、源码安装                                                                         |
+| gopls        | 项目 mise 工具   | 当前 checkout 的 Go CLI 查询                                                                                       |
+| govulncheck  | 项目 mise 工具   | 本地 security 任务和发布前漏洞扫描                                                                                 |
+| GoReleaser   | 项目 mise 工具   | 本地 snapshot、归档验收和人工发布                                                                                  |
+| Syft         | 项目 mise 工具   | GoReleaser 发布流程中的 SBOM                                                                                       |
+| Node.js      | 项目 mise 工具   | npx 和 Markdown 文本检查                                                                                           |
+| Python 与 uv | 项目 mise 工具   | uvx 入口和文本检查                                                                                                 |
+| gh           | 用户工具         | Issue、PR 查询或人工发布管理                                                                                       |
+| rg           | 用户工具（可选） | 精确文本检索：优先用宿主 `rg`，缺失时通过 `mise` 提供（不写入 `mise.toml` 或 `doctor`），均不可用时回退 `git grep` |
 
 ## 本地验证映射
 
@@ -75,6 +79,7 @@ GitHub 仅用于代码管理，不运行 Actions、远端 CI 或发布工作流�
 | `ci`                                                    | 聚合 doctor、check、test:race、test:fuzz、test:bench、release:check、security |
 | `doctor`                                                | 全部 `[tools]` 与用户工具状态；环境与固定版本检查                             |
 | `check`                                                 | Go、lint、文本工具、GoReleaser 配置；源码、契约和模板副本完整检查             |
+| `lint:links`                                            | Go；受控 Markdown 本地相对链接与标题锚点（已纳入 `lint` 与 `check`）          |
 | `test:race`                                             | Go、Node、Python、uv；竞态测试及测试内调用的文本任务                          |
 | `test:fuzz` / `test:bench`                              | Go；短时 fuzz 和 benchmark                                                    |
 | `release:snapshot` / `release:check` / `release:verify` | Go、GoReleaser、Syft；六目标 snapshot、归档验收及宿主安装                     |

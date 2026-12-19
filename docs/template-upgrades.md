@@ -123,7 +123,7 @@ setup 继续显式准备 mise 工具与 Go 模块；npx/uvx 可在外部缓存�
 2. 同步 tools/lint 的引用检查、目录解析、入口和回归夹具，以及 mise.toml 的任务说明。x/tools 继续固定 v0.51.0，仅改为直接依赖；按模块变更流程 setup、doctor。
 3. 业务改用注入的环境、IO、logger、tracer；直接 Span.RecordError 改为 telemetry.RecordError。基础设施确需新入口时审查精确豁免并增加正反例，不关闭整类检查。
 4. 为 DIAG001 报告的常量消息 ID 同步补齐两种语言。动态 ID、诊断继承及无 Code 的归一化包装保持原行为，仍须提供行为测试。
-5. 同步协作、设计和开发说明；规则范围集中在[静态规则](development.md#静态规则与开发探测)。运行完整 check 和宿主 race，核对改名副本同样执行规则和消息检查。
+5. 同步协作、设计和开发说明；规则范围集中在[静态规则](static-rules.md)。运行完整 check 和宿主 race，核对改名副本同样执行规则和消息检查。
 
 无需重新运行 template:init 或覆盖业务文件。同步时以 v0.4.1 标签的准确提交作为来源，人工记录本次合并范围；
 不把派生项目 HEAD 写作模板来源，也不改写既有 .template-origin.json。
@@ -188,11 +188,10 @@ setup 继续显式准备 mise 工具与 Go 模块；npx/uvx 可在外部缓存�
 4. 删除 `tools/internal/scaffold/scaffold.go` 的 `managedFiles` 中 `GLOSSARY.md`、`.serena/project.yml` 和 `tools/mcp/*`
    条目，移除相关测试夹具；同步 `.gitignore` 中 `/.worktrees/`、`/graphify-out/`、`/.serena/*` 与
    `!/.serena/project.yml` 条目。
-5. 同步 `AGENTS.md`、`README.md`、`docs/development.md`、`docs/toolchain.md`、`docs/maintenance.md` 和
-   `docs/design-guidelines.md` 中的客户端、工具、工程技能、固定 worktree 目录约定及本地验证说明；
-   `AGENTS.md` 不再指定统一 worktree 目录，由所用客户端或工具决定，并明确本地完整验证入口为 `mise run ci`。
-6. 修改文本后运行 `fmt:text`、`lint:text`、`lint:versions` 和完整 `check`；在 Linux 上运行 `mise run ci` 本地完整验证，
-   包括 race、fuzz、benchmark、六目标发布归档验收和漏洞扫描。
+5. 同步 `AGENTS.md`、`README.md`、`docs/development.md`、`docs/toolchain.md`、`docs/maintenance.md`、`docs/design-guidelines.md`，并拆出 `docs/static-rules.md` 与 `docs/ide-nesting.md`；
+   将“安装发布程序”归入 `docs/maintenance.md`，`AGENTS.md` 明确外部 worktree 的 `MISE_TRUSTED_CONFIG_PATHS="$PWD"`、提交标题/尾注格式、分级验证门槛及 `rg` 归属。
+6. 新增 `mise run lint:links` 检查受控 Markdown 本地相对链接与标题锚点（纳入 `lint` 与 `check`），并扩展 `lint:i18n` 检查 `Localizer.Format`/`Localizer.Text` 的静态常量消息 ID。
+7. 修改文本后运行 `fmt:text`、`lint:text`、`lint:links` 和 `lint:versions`；常规 Go 变更运行 `check` 与 `test:race`，涉及工具链、发布或发版前终验在 Linux 运行完整 `mise run ci`。
 
 无需重新运行 `template:init` 或用 `0.6.0` 覆盖业务文件。升级来源以 `v0.6.0` 标签的准确提交为准；
 不把派生项目 HEAD 写作模板来源，也不改写既有 `.template-origin.json`。

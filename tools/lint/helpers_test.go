@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -16,6 +17,30 @@ func referenceProject(t *testing.T, body string) string {
 		moduleFile:                     "module example.com/derived\n\ngo 1.27.3\n",
 		"internal/base/fault/error.go": "package fault\ntype Code string\ntype Definition struct { Code Code; Kind string }\ntype Recovery struct { Code string; Params map[string]any }\n",
 		"internal/feature/feature.go":  "package feature\nimport f \"example.com/derived/internal/base/fault\"\n" + body + "\n",
+	}
+	for name, data := range files {
+		path := filepath.Join(root, name)
+		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
+		require.NoError(t, os.WriteFile(path, []byte(data), 0o600))
+	}
+	return root
+}
+
+func localizerProject(t *testing.T, body string) string {
+	t.Helper()
+	root := t.TempDir()
+	files := map[string]string{
+		"cmd/derived/main.go": "package main\nfunc main() {}\n",
+		moduleFile:            "module example.com/derived\n\ngo 1.27.3\n",
+		"internal/base/messages/messages.go": strings.Join([]string{
+			"package messages",
+			"type FormatOptions struct{ Params map[string]any }",
+			"type Localizer struct{}",
+			"func (*Localizer) Format(id string, _ FormatOptions) (string, error) { return id, nil }",
+			"func (*Localizer) Text(id string, _ map[string]any) string { return id }",
+			"",
+		}, "\n"),
+		"internal/feature/feature.go": "package feature\nimport m \"example.com/derived/internal/base/messages\"\n" + body + "\n",
 	}
 	for name, data := range files {
 		path := filepath.Join(root, name)

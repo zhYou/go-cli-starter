@@ -57,10 +57,8 @@ mise 安装声明的运行时、Go 和原生工具；文本工具通过固定版
 
 <!-- tool-versions:end -->
 
-首次准备环境、工具版本或 Go 模块变更后执行 `mise run setup`，再运行 `mise run doctor`；声明未变时无需重复 setup。
-mise 普通任务和 exec 关闭运行时自动安装，`GOTOOLCHAIN=local` 防止隐式下载 Go 工具链。
-npx/uvx 可按需下载固定版本，检查不改写项目文件，不创建本地 `node_modules`、`.venv` 或 npm 工程。
-项目不使用 mise 锁文件，`go.sum` 校验模块。doctor 的必需项和可选报告见[开发说明](docs/development.md#协作与环境)。
+首次准备环境、工具版本或 Go 模块变更后执行 `mise run setup`，再运行 `mise run doctor`；声明未变时无需重复。
+工具分层、外部缓存、禁用自动安装与隔离 worktree 信任规则见[工具链边界](docs/toolchain.md)，doctor 检查范围见[开发说明](docs/development.md#协作与环境)。
 
 ```sh
 mise run build
@@ -176,8 +174,8 @@ task 内由 mise 提供工具环境，无需额外包装。
 | `mise run ci`                                                | 本地执行 doctor、源码检查、race、fuzz、benchmark、发布验收和漏洞扫描 |
 | `mise run template:init --module <模块路径> --name <命令名>` | 初始化模板身份                                                       |
 
-完整任务表、直接工具命令和按改动选择的检查见[开发说明](docs/development.md#开发命令)。
-本地完整验证与发布要求见[维护清单](docs/maintenance.md#本地验证与验收证据)；远端不运行 CI 或发布工作流，GitHub 仅用于代码管理。
+完整任务表、直接工具命令和分级验证矩阵见[开发说明](docs/development.md#开发命令)。
+远端不运行 CI 或发布工作流，验证范围与平台限制见[维护清单](docs/maintenance.md#本地验证与验收证据)。
 
 ## 发布
 
@@ -187,15 +185,17 @@ task 内由 mise 提供工具环境，无需额外包装。
 
 ## 文档导航
 
-| 文档                                  | 内容                                 |
-| ------------------------------------- | ------------------------------------ |
-| [协作约定](AGENTS.md)                 | 智能体入口、命令、工作区、交付与保护 |
-| [设计指南](docs/design-guidelines.md) | 架构、CLI 契约、API 示例与所有权     |
-| [开发说明](docs/development.md)       | 完整命令、验证、测试组织与工具维护   |
-| [工具链边界](docs/toolchain.md)       | 系统、用户、mise、npx/uvx 与 Go 生态 |
-| [兼容性规则](docs/compatibility.md)   | 机器接口与变更记录                   |
-| [模板升级](docs/template-upgrades.md) | 来源记录、旧事务和迁移步骤           |
-| [维护清单](docs/maintenance.md)       | 托管配置、本地验证、发布与验收证据   |
-| [安全报告](SECURITY.md)               | 目标项目须填写的私密报告入口         |
+| 文档                                  | 内容                                  |
+| ------------------------------------- | ------------------------------------- |
+| [协作约定](AGENTS.md)                 | 智能体入口、命令、工作区、交付与保护  |
+| [设计指南](docs/design-guidelines.md) | 架构、CLI 契约、API 示例与所有权      |
+| [开发说明](docs/development.md)       | 命令、分级验证、测试组织与工具维护    |
+| [工具链边界](docs/toolchain.md)       | 工具分层、缓存、rg 与 worktree 信任   |
+| [静态规则](docs/static-rules.md)      | linter 边界、入口规则与 `lint:*` 细则 |
+| [IDE 折叠](docs/ide-nesting.md)       | VS Code / IDEA 测试文件嵌套示例       |
+| [兼容性规则](docs/compatibility.md)   | 机器接口与变更记录                    |
+| [模板升级](docs/template-upgrades.md) | 来源记录、旧事务和迁移步骤            |
+| [维护清单](docs/maintenance.md)       | 托管、验证范围、发布安装与验收证据    |
+| [安全报告](SECURITY.md)               | 目标项目须填写的私密报告入口          |
 
 模板版本为 0.6.0；TUI 暂不在范围内。
