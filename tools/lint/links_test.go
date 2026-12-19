@@ -49,8 +49,18 @@ func TestCheckLinksValidCasesAndExclusions(t *testing.T) {
 			"返回 [首页](../README.md#项目首页)。",
 			"嵌套图片链接 [![图标](assets/pic.png)](../README.md)。",
 			"代码标题 [方法](guide.md#foo_bar-说明)。",
+			"角括号代码标题 [参数](#使用-name-参数) 和 [标签](#测试-星号-和-标签)。",
+			"反斜杠中文 [中文](#测试-中文) 和 [混排](#链接与-a)。",
 			"",
 			"## `foo_bar` 说明",
+			"",
+			"## 使用 `<name>` 参数",
+			"",
+			"## 测试 \\中文",
+			"",
+			"## 测试 \\*星号\\* 和 \\<标签\\>",
+			"",
+			"## <span>链接与</span> `<a>`",
 			"",
 		}, "\n"),
 		"docs/with space.md":               "# Space Title\n",
@@ -123,6 +133,159 @@ func TestCheckLinksRejectsSymlinkMarkdown(t *testing.T) {
 	err := checkLinks(root)
 	require.ErrorContains(t, err, "link.md")
 	require.ErrorContains(t, err, "不是普通文件")
+}
+
+func TestCheckLinksRejectsSymlinkTargetsOutsideRootAndBroken(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows 创建文件符号链接依赖额外权限")
+	}
+	outside := t.TempDir()
+	outsideFile := writeFileFixture(t, outside, "secret.md", "# Secret\n")
+	outsideDir := filepath.Join(outside, "extdir")
+	require.NoError(t, os.MkdirAll(outsideDir, 0o700))
+	writeFileFixture(t, outsideDir, "note.md", "# Note\n")
+
+	root := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "docs"), 0o700))
+	require.NoError(t, os.Symlink(outsideFile, filepath.Join(root, "docs/escape-file.txt")))
+	require.NoError(t, os.Symlink(outsideDir, filepath.Join(root, "docs/escape-dir")))
+	require.NoError(t, os.Symlink(filepath.Join(root, "docs/no-such-file.txt"), filepath.Join(root, "docs/broken.txt")))
+	writeFileFixture(
+		t,
+		root,
+		"README.md",
+		strings.Join([]string{
+			"[逃逸文件](docs/escape-file.txt)",
+			"[逃逸目录](docs/escape-dir/note.md)",
+			"[损坏链接](docs/broken.txt)",
+			"",
+		}, "\n"),
+	)
+
+	err := checkLinks(root)
+	require.Error(t, err)
+	message := err.Error()
+	require.Contains(t, message, "README.md:1:")
+	require.Contains(t, message, "docs/escape-file.txt")
+	require.Contains(t, message, "越出仓库根目录")
+	require.Contains(t, message, "README.md:2:")
+	require.Contains(t, message, "docs/escape-dir/note.md")
+	require.Contains(t, message, "README.md:3:")
+	require.Contains(t, message, "docs/broken.txt")
+	require.Contains(t, message, "损坏的符号链接")
+	require.NotContains(t, message, root)
+	require.NotContains(t, message, outside)
+}
+
+func TestCheckLinksValidatesAnchorsInSkippedDirectories(t *testing.T) {
+	root := t.TempDir()
+	writeFileFixture(t, root, "tools/lint/testdata/fixture.md", "# 夹具标题\n\n## Valid Section\n")
+	writeFileFixture(t, root, ".hidden/note.md", "# Hidden Note\n")
+	writeFileFixture(
+		t,
+		root,
+		"README.md",
+		strings.Join([]string{
+			"[有效夹具](tools/lint/testdata/fixture.md#valid-section)",
+			"[缺失夹具锚点](tools/lint/testdata/fixture.md#missing-section)",
+			"[有效隐藏](.hidden/note.md#hidden-note)",
+			"[缺失隐藏锚点](.hidden/note.md#no-such)",
+			"",
+		}, "\n"),
+	)
+
+	err := checkLinks(root)
+	require.Error(t, err)
+	message := err.Error()
+	require.NotContains(t, message, "README.md:1:")
+	require.Contains(t, message, "README.md:2:")
+	require.Contains(t, message, "#missing-section")
+	require.Contains(t, message, "tools/lint/testdata/fixture.md")
+	require.NotContains(t, message, "README.md:3:")
+	require.Contains(t, message, "README.md:4:")
+	require.Contains(t, message, "#no-such")
+	require.Contains(t, message, ".hidden/note.md")
+}
+
+func TestCheckLinksRejectsSymlinkMarkdownAnchorInSkippedDir(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows 创建文件符号链接依赖额外权限")
+	}
+	root := t.TempDir()
+	target := writeFileFixture(t, root, "docs/real.md", "# Real\n")
+	linkPath := filepath.Join(root, "tools/lint/testdata/alias.md")
+	require.NoError(t, os.MkdirAll(filepath.Dir(linkPath), 0o700))
+	require.NoError(t, os.Symlink(target, linkPath))
+	writeFileFixture(t, root, "README.md", "[别名](tools/lint/testdata/alias.md#real)\n")
+
+	err := checkLinks(root)
+	require.Error(t, err)
+	require.ErrorContains(t, err, "tools/lint/testdata/alias.md#real")
+	require.ErrorContains(t, err, "不是普通文件")
+}
+
+func TestCheckLinksRejectsEmptyAnchors(t *testing.T) {
+	root := t.TempDir()
+	writeFileFixture(t, root, "docs/guide.md", "# Guide\n")
+	writeFileFixture(
+		t,
+		root,
+		"README.md",
+		strings.Join([]string{
+			"[空文件锚点](docs/guide.md#)",
+			"[空页内锚点](#)",
+			"",
+		}, "\n"),
+	)
+
+	err := checkLinks(root)
+	require.Error(t, err)
+	message := err.Error()
+	require.Contains(t, message, "README.md:1:")
+	require.Contains(t, message, "docs/guide.md#")
+	require.Contains(t, message, "锚点不能为空")
+	require.Contains(t, message, "README.md:2:")
+	require.Contains(t, message, `"#"`)
+}
+
+func TestCheckLinksReportsRuneColumns(t *testing.T) {
+	root := t.TempDir()
+	writeFileFixture(
+		t,
+		root,
+		"README.md",
+		strings.Join([]string{
+			"查看 [链接](docs/missing-a.md)",
+			"查看 [链接]( <docs/missing-b.md>)",
+			"前缀 [![图](missing-img.png)](docs/missing-c.md)",
+			"[中文引用]: docs/missing-d.md",
+			"[中文包裹]: <docs/missing-e.md>",
+			"",
+		}, "\n"),
+	)
+
+	err := checkLinks(root)
+	require.Error(t, err)
+	message := err.Error()
+	// "查看 [链接](" 共 8 个字符，目标列号为 9。
+	require.Contains(t, message, "README.md:1:9:")
+	// "查看 [链接]( <" 共 10 个字符，目标列号为 11。
+	require.Contains(t, message, "README.md:2:11:")
+	// "前缀 [![图](" 共 9 个字符，内层图片目标列号为 10。
+	require.Contains(t, message, "README.md:3:10:")
+	// "前缀 [![图](missing-img.png)](" 共 27 个字符，外层目标列号为 28。
+	require.Contains(t, message, "README.md:3:28:")
+	// "[中文引用]: " 共 8 个字符，目标列号为 9。
+	require.Contains(t, message, "README.md:4:9:")
+	// "[中文包裹]: <" 共 9 个字符，目标列号为 10。
+	require.Contains(t, message, "README.md:5:10:")
+}
+
+func TestUnescapeMarkdownOnlyEscapesASCIIPunctuation(t *testing.T) {
+	require.Equal(t, `a\中文b`, unescapeMarkdown(`a\中文b`))
+	require.Equal(t, `a\bc`, unescapeMarkdown(`a\bc`))
+	require.Equal(t, `a(b)c`, unescapeMarkdown(`a\(b\)c`))
+	require.Equal(t, `a\b`, unescapeMarkdown(`a\\b`))
 }
 
 func TestCheckLinksPassesOnRepository(t *testing.T) {

@@ -14,7 +14,10 @@ import (
 	"unicode/utf8"
 )
 
-const markdownExtension = ".md"
+const (
+	markdownExtension = ".md"
+	asciiPunctuation  = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"
+)
 
 var (
 	uriSchemePattern = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*:`)
@@ -45,6 +48,10 @@ type linkProblem struct {
 // 扫描跳过 .git、vendor、bin、dist、tools/lint/testdata、下划线目录以及除 .github 外的隐藏目录，并拒绝符号链接文件。
 func checkLinks(root string) error {
 	absRoot, err := filepath.Abs(root)
+	if err != nil {
+		return fmt.Errorf(resolveRepositoryError, err)
+	}
+	evalRoot, err := filepath.EvalSymlinks(absRoot)
 	if err != nil {
 		return fmt.Errorf(resolveRepositoryError, err)
 	}
@@ -99,7 +106,7 @@ func checkLinks(root string) error {
 
 	for _, doc := range docs {
 		for _, link := range doc.links {
-			if problem := validateMarkdownLink(absRoot, doc, link, anchorsByPath); problem != nil {
+			if problem := validateMarkdownLink(absRoot, evalRoot, doc, link, anchorsByPath); problem != nil {
 				problems = append(problems, *problem)
 			}
 		}
@@ -271,50 +278,65 @@ func slugifyHeading(raw string) string {
 }
 
 func stripHeadingMarkup(raw string) string {
-	text := flattenHeadingLinks(raw)
-	text = htmlTagPattern.ReplaceAllString(text, "")
 	var b strings.Builder
-	for i := 0; i < len(text); {
-		if text[i] == '\\' && i+1 < len(text) {
-			b.WriteByte(text[i+1])
-			i += 2
-			continue
+	var plain strings.Builder
+	flushPlain := func() {
+		if plain.Len() == 0 {
+			return
 		}
-		if text[i] == '`' {
-			i++
-			continue
-		}
-		r, size := utf8.DecodeRuneInString(text[i:])
-		b.WriteRune(r)
-		i += size
+		b.WriteString(stripPlainHeadingText(plain.String()))
+		plain.Reset()
 	}
-	return b.String()
-}
 
-func flattenHeadingLinks(raw string) string {
-	var b strings.Builder
 	for i := 0; i < len(raw); {
-		if raw[i] == '`' {
+		if raw[i] == '`' && !isEscaped(raw, i) {
 			spanLen := countPrefix(raw[i:], '`')
 			end := findClosingBackticks(raw, i+spanLen, spanLen)
 			if end >= 0 {
+				flushPlain()
 				b.WriteString(raw[i+spanLen : end])
 				i = end + spanLen
 				continue
 			}
+			i += spanLen
+			continue
 		}
 		if raw[i] == '[' && !isEscaped(raw, i) {
 			labelEnd := findMatchingBracket(raw, i)
 			if labelEnd >= 0 && labelEnd+1 < len(raw) && raw[labelEnd+1] == '(' {
-				if _, destEnd, ok := parseLinkDestination(raw, labelEnd+1); ok {
-					b.WriteString(flattenHeadingLinks(raw[i+1 : labelEnd]))
+				if _, _, destEnd, ok := parseLinkDestination(raw, labelEnd+1); ok {
+					flushPlain()
+					b.WriteString(stripHeadingMarkup(raw[i+1 : labelEnd]))
 					i = destEnd + 1
 					continue
 				}
 			}
 		}
-		b.WriteByte(raw[i])
-		i++
+		r, size := utf8.DecodeRuneInString(raw[i:])
+		plain.WriteRune(r)
+		i += size
+	}
+	flushPlain()
+	return b.String()
+}
+
+func stripPlainHeadingText(text string) string {
+	var b strings.Builder
+	for i := 0; i < len(text); {
+		if text[i] == '\\' && i+1 < len(text) && isASCIIPunctuation(text[i+1]) {
+			b.WriteByte(text[i+1])
+			i += 2
+			continue
+		}
+		if text[i] == '<' {
+			if loc := htmlTagPattern.FindStringIndex(text[i:]); loc != nil && loc[0] == 0 {
+				i += loc[1]
+				continue
+			}
+		}
+		r, size := utf8.DecodeRuneInString(text[i:])
+		b.WriteRune(r)
+		i += size
 	}
 	return b.String()
 }
@@ -351,9 +373,10 @@ func parseReferenceDefinition(line string, lineNumber int) (markdownLink, bool) 
 	if rest != "" && !isValidLinkTitle(rest) {
 		return markdownLink{}, false
 	}
+	destStart := destinationTargetStart(trimmed, pos)
 	return markdownLink{
 		line:   lineNumber,
-		column: lead + pos + 1,
+		column: utf8.RuneCountInString(line[:lead+destStart]) + 1,
 		target: dest,
 	}, true
 }
@@ -383,13 +406,20 @@ func scanInlineLinks(segment string, lineNumber, baseColumn int) []markdownLink 
 		if segment[i] == '[' && !isEscaped(segment, i) {
 			labelEnd := findMatchingBracket(segment, i)
 			if labelEnd >= 0 && labelEnd+1 < len(segment) && segment[labelEnd+1] == '(' {
-				dest, destEnd, ok := parseLinkDestination(segment, labelEnd+1)
+				dest, destStart, destEnd, ok := parseLinkDestination(segment, labelEnd+1)
 				if ok {
-					links = append(links, scanInlineLinks(segment[i+1:labelEnd], lineNumber, baseColumn+i+1)...)
+					links = append(
+						links,
+						scanInlineLinks(
+							segment[i+1:labelEnd],
+							lineNumber,
+							baseColumn+utf8.RuneCountInString(segment[:i+1]),
+						)...,
+					)
 					if dest != "" {
 						links = append(links, markdownLink{
 							line:   lineNumber,
-							column: baseColumn + labelEnd + 3,
+							column: baseColumn + utf8.RuneCountInString(segment[:destStart]) + 1,
 							target: dest,
 						})
 					}
@@ -429,20 +459,21 @@ func findMatchingBracket(text string, open int) int {
 	return -1
 }
 
-func parseLinkDestination(text string, openParen int) (string, int, bool) {
+func parseLinkDestination(text string, openParen int) (string, int, int, bool) {
 	pos := openParen + 1
 	for pos < len(text) && (text[pos] == ' ' || text[pos] == '\t') {
 		pos++
 	}
 	if pos >= len(text) {
-		return "", -1, false
+		return "", -1, -1, false
 	}
 	if text[pos] == ')' {
-		return "", pos, true
+		return "", pos, pos, true
 	}
+	destStart := destinationTargetStart(text, pos)
 	dest, next, ok := readDestinationToken(text, pos, true)
 	if !ok {
-		return "", -1, false
+		return "", -1, -1, false
 	}
 	for next < len(text) && (text[next] == ' ' || text[next] == '\t') {
 		next++
@@ -450,7 +481,7 @@ func parseLinkDestination(text string, openParen int) (string, int, bool) {
 	if next < len(text) && text[next] != ')' {
 		endTitle, ok := skipOptionalTitle(text, next)
 		if !ok {
-			return "", -1, false
+			return "", -1, -1, false
 		}
 		next = endTitle
 		for next < len(text) && (text[next] == ' ' || text[next] == '\t') {
@@ -458,9 +489,16 @@ func parseLinkDestination(text string, openParen int) (string, int, bool) {
 		}
 	}
 	if next >= len(text) || text[next] != ')' {
-		return "", -1, false
+		return "", -1, -1, false
 	}
-	return dest, next, true
+	return dest, destStart, next, true
+}
+
+func destinationTargetStart(text string, start int) int {
+	if start < len(text) && text[start] == '<' {
+		return start + 1
+	}
+	return start
 }
 
 func readDestinationToken(text string, start int, inParens bool) (string, int, bool) {
@@ -528,7 +566,7 @@ func unescapeMarkdown(value string) string {
 	}
 	var b strings.Builder
 	for i := 0; i < len(value); i++ {
-		if value[i] == '\\' && i+1 < len(value) {
+		if value[i] == '\\' && i+1 < len(value) && isASCIIPunctuation(value[i+1]) {
 			i++
 		}
 		b.WriteByte(value[i])
@@ -536,8 +574,13 @@ func unescapeMarkdown(value string) string {
 	return b.String()
 }
 
+func isASCIIPunctuation(ch byte) bool {
+	return strings.IndexByte(asciiPunctuation, ch) >= 0
+}
+
 func validateMarkdownLink(
 	root string,
+	evalRoot string,
 	doc *markdownDocument,
 	link markdownLink,
 	anchorsByPath map[string]map[string]bool,
@@ -582,8 +625,7 @@ func validateMarkdownLink(
 			}
 		}
 		targetAbs = filepath.Clean(filepath.Join(filepath.Dir(doc.absolute), filepath.FromSlash(decodedPath)))
-		relToRoot, err := filepath.Rel(root, targetAbs)
-		if err != nil || relToRoot == ".." || strings.HasPrefix(relToRoot, ".."+string(filepath.Separator)) {
+		if !isWithinRoot(root, targetAbs) {
 			return &linkProblem{
 				file:    doc.relative,
 				line:    link.line,
@@ -593,6 +635,14 @@ func validateMarkdownLink(
 		}
 		info, err := os.Stat(targetAbs)
 		if err != nil {
+			if linfo, lerr := os.Lstat(targetAbs); lerr == nil && linfo.Mode()&os.ModeSymlink != 0 {
+				return &linkProblem{
+					file:    doc.relative,
+					line:    link.line,
+					column:  link.column,
+					message: fmt.Sprintf("本地链接目标 %q 是损坏的符号链接", target),
+				}
+			}
 			return &linkProblem{
 				file:    doc.relative,
 				line:    link.line,
@@ -600,11 +650,36 @@ func validateMarkdownLink(
 				message: fmt.Sprintf("本地链接目标 %q 不存在", target),
 			}
 		}
+		resolvedTarget, err := filepath.EvalSymlinks(targetAbs)
+		if err != nil {
+			return &linkProblem{
+				file:    doc.relative,
+				line:    link.line,
+				column:  link.column,
+				message: fmt.Sprintf("本地链接目标 %q 无法解析实际路径", target),
+			}
+		}
+		if !isWithinRoot(evalRoot, resolvedTarget) {
+			return &linkProblem{
+				file:    doc.relative,
+				line:    link.line,
+				column:  link.column,
+				message: fmt.Sprintf("本地链接 %q 越出仓库根目录", target),
+			}
+		}
 		isDir = info.IsDir()
 	}
 
-	if !hasAnchor || decodedAnchor == "" {
+	if !hasAnchor {
 		return nil
+	}
+	if decodedAnchor == "" {
+		return &linkProblem{
+			file:    doc.relative,
+			line:    link.line,
+			column:  link.column,
+			message: fmt.Sprintf("本地链接 %q 的锚点不能为空", target),
+		}
 	}
 	if isDir {
 		return &linkProblem{
@@ -617,24 +692,74 @@ func validateMarkdownLink(
 	if !strings.EqualFold(filepath.Ext(targetAbs), markdownExtension) {
 		return nil
 	}
-	anchors, ok := anchorsByPath[targetAbs]
-	if !ok {
-		return nil
+	anchors, problem := lookupMarkdownAnchors(root, doc, link, target, targetAbs, anchorsByPath)
+	if problem != nil {
+		return problem
 	}
 	normalizedAnchor := strings.ToLower(decodedAnchor)
 	if !anchors[normalizedAnchor] {
-		relTarget, err := filepath.Rel(root, targetAbs)
-		if err != nil {
-			relTarget = targetAbs
-		}
 		return &linkProblem{
 			file:    doc.relative,
 			line:    link.line,
 			column:  link.column,
-			message: fmt.Sprintf("本地链接锚点 #%s 在 %s 中不存在", decodedAnchor, filepath.ToSlash(relTarget)),
+			message: fmt.Sprintf("本地链接锚点 #%s 在 %s 中不存在", decodedAnchor, relativeDisplayPath(root, targetAbs)),
 		}
 	}
 	return nil
+}
+
+func isWithinRoot(root, path string) bool {
+	rel, err := filepath.Rel(root, path)
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
+func relativeDisplayPath(root, targetAbs string) string {
+	rel, err := filepath.Rel(root, targetAbs)
+	if err != nil {
+		return targetAbs
+	}
+	return filepath.ToSlash(rel)
+}
+
+func lookupMarkdownAnchors(
+	root string,
+	doc *markdownDocument,
+	link markdownLink,
+	target string,
+	targetAbs string,
+	anchorsByPath map[string]map[string]bool,
+) (map[string]bool, *linkProblem) {
+	if anchors, ok := anchorsByPath[targetAbs]; ok {
+		return anchors, nil
+	}
+	linfo, err := os.Lstat(targetAbs)
+	if err != nil {
+		return nil, &linkProblem{
+			file:    doc.relative,
+			line:    link.line,
+			column:  link.column,
+			message: fmt.Sprintf("本地链接目标 %q 无法读取", target),
+		}
+	}
+	if !linfo.Mode().IsRegular() {
+		return nil, &linkProblem{
+			file:    doc.relative,
+			line:    link.line,
+			column:  link.column,
+			message: fmt.Sprintf("本地链接目标 %q 不是普通文件", target),
+		}
+	}
+	loaded, err := parseMarkdownDocument(targetAbs, relativeDisplayPath(root, targetAbs))
+	if err != nil {
+		return nil, &linkProblem{
+			file:    doc.relative,
+			line:    link.line,
+			column:  link.column,
+			message: fmt.Sprintf("本地链接目标 %q 无法读取", target),
+		}
+	}
+	anchorsByPath[targetAbs] = loaded.anchors
+	return loaded.anchors, nil
 }
 
 func trimLeadingSpaces(line string, maxSpaces int) string {

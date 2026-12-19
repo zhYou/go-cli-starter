@@ -110,7 +110,7 @@ JSON、XML、TOML 的语法由 pre-commit-hooks 包的 `check-json`、`check-xml
 | `internal/locales`                                          | 集中双语 TOML 消息目录与共享 Bundle                                                  |
 | `internal/command`                                          | 独立 argv、进程所有权、捕获和有界批量执行                                            |
 | `tools/doctor/`、`tools/build/`                             | 环境探测、本地构建                                                                   |
-| `tools/lint/`                                               | 消息、配置、包文档、版本声明检查和规则自测                                           |
+| `tools/lint/`                                               | 消息、配置、包文档、源码风格、版本声明、Markdown 本地链接与锚点检查和规则自测        |
 | `tools/contract/`、`tools/template/`                        | 契约维护、模板初始化与隔离副本验收                                                   |
 | `tools/release/`                                            | 发布归档与宿主安装验收                                                               |
 | `tools/internal/`                                           | 工具私有共享实现：模板事务、契约比较、工具版本、二进制验收、进程调用与 fixture       |
@@ -208,13 +208,13 @@ bin/dist、生成代码和外部 `*_test` 包不受约束；普通 `*_test.go` �
 分类按实际影响判断：纯文字是说明和规则表述，不包括工具配置、版本表、模板身份或可执行示例。
 多类改动取并集；完整 check 已覆盖的任务无需再单独执行。此表调整本地要求；完整本地验证由 `mise run ci` 承担，当前只保证 Linux 验证通过。
 
-| 改动                          | 必需验证                                                                                                                                            |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 纯文字、协作规则              | `mise run fmt:text -- <路径...>`、`mise run lint:text`、`mise run lint:links`、`git diff --check`，并核对内容与实现一致；无需 Go 格式化、check/race |
-| 受检版本表、工具声明格式      | `mise run lint:versions`；工具或模块实质变更还须运行完整 `mise run ci`（见[维护清单](maintenance.md#本地验证与验收证据)）                           |
-| 文档中的模板身份或可执行示例  | 身份和受管文件变更运行 `mise run template:check`；修改示例时验证对应入口、参数或 API，执行时隔离应用 HOME                                           |
-| Go 代码、测试、依赖、应用配置 | `mise run fmt:go -- <路径...>`、针对性测试、`mise run check`、`mise run test:race`                                                                  |
-| 打包与发布流程、发版前终验    | 运行完整 `mise run ci`；有契约变更时另运行 `mise run contract:check -- --against <基线>`，按[发布验收](maintenance.md#升级和发布)核对归档与安装结果 |
+| 改动                              | 必需验证                                                                                                                                             |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 纯文字、协作规则                  | `mise run fmt:text -- <路径...>`、`mise run lint:text`、`mise run lint:links`、`git diff --check`，并核对内容与实现一致；无需 Go 格式化、check/race  |
+| 受检版本表、工具声明与工具链升级  | 仅声明格式或文本调整运行 `mise run lint:versions`；工具链或 Go 版本实质变更运行完整 `mise run ci`（见[维护清单](maintenance.md#本地验证与验收证据)） |
+| 文档中的模板身份或可执行示例      | 身份和受管文件变更运行 `mise run template:check`；修改示例时验证对应入口、参数或 API，执行时隔离应用 HOME                                            |
+| Go 代码、测试、模块依赖、应用配置 | `mise run fmt:go -- <路径...>`、针对性测试、`mise run check`、`mise run test:race`；涉及 `go.mod`/`go.sum` 依赖变更另运行 `mise run security`        |
+| 打包与发布流程、发版前终验        | 运行完整 `mise run ci`；有契约变更时另运行 `mise run contract:check -- --against <基线>`，按[发布验收](maintenance.md#升级和发布)核对归档与安装结果  |
 
 消息、配置与链接编辑期间分别可用 `lint:i18n`、`lint:config`、`lint:links` 快速反馈；它们及 `lint:doc`、`lint:style`、`lint:versions`、
 `lint:test`、`template:check`、`contract:check` 已由完整 `check` 覆盖。平台限制见[维护清单](maintenance.md#本地验证与验收证据)。
@@ -228,7 +228,7 @@ Go 专用能力使用当前 checkout 的 gopls CLI，例如 `mise exec -- gopls 
 包 API、测试、漏洞检查继续使用 Go、现有 task 和 govulncheck；gopls 不可用时可使用 Go CLI，并报告限制。
 不得使用其他 checkout 的结果证明当前改动正确。同一 checkout 串行修改。
 
-精确文本、配置和文档检索优先使用宿主 `rg`，缺失时通过 `mise` 提供（归属见[工具链边界](toolchain.md)），均不可用时回退 `git grep`。
+精确文本、配置和文档检索优先使用宿主 `rg`，缺失时复用用户经 `mise` 安装的 `rg`（不写入项目 `mise.toml` 或 `doctor` 必需清单，归属见[工具链边界](toolchain.md)），均不可用时回退 `git grep`。
 全仓迁移、清理和引用审计使用包含隐藏文件的命令：
 `rg --hidden --glob '!.git' --glob '!.git/**' <pattern> .`。
 工具推断须经源码和检查核实，不替代验证。

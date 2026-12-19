@@ -57,8 +57,8 @@
 
 ## 验证与保护
 
-- 按[验证矩阵](docs/development.md#实现与检查)分级验证：纯文字改动跑 `lint:text`、`lint:links` 与 `git diff --check`；常规 Go/测试/配置改动跑 `check` 与 `test:race`；工具链升级、打包发布改动或发版终验跑完整 `mise run ci`。验证范围与平台限制见[维护清单](docs/maintenance.md#本地验证与验收证据)。
-- 按问题选择工具：Go 专用能力使用当前 checkout 的 `gopls`；精确文本、配置和文档检索优先使用宿主 `rg`，缺失时通过 `mise` 提供（不写入项目 `mise.toml` 或 `doctor` 必需清单），均不可用时回退 `git grep`。工具推断须经源码和检查核实，不替代验证。
+- 按[验证矩阵](docs/development.md#实现与检查)分级验证：纯文字改动跑 `lint:text`、`lint:links` 与 `git diff --check`；常规 Go/测试/配置改动跑 `check` 与 `test:race`（`go.mod`/`go.sum` 依赖变更另跑 `security`）；工具链或 Go 版本升级、打包发布改动或发版终验跑完整 `mise run ci`。验证范围与平台限制见[维护清单](docs/maintenance.md#本地验证与验收证据)。
+- 按问题选择工具：Go 专用能力使用当前 checkout 的 `gopls`；精确文本、配置和文档检索优先使用宿主 `rg`，缺失时复用用户经 `mise` 安装的 `rg`（不写入项目 `mise.toml` 或 `doctor` 必需清单），均不可用时回退 `git grep`。工具推断须经源码和检查核实，不替代验证。
 - 测试和示例验证隔离父、子进程的应用 HOME、配置及状态，禁止读写真实用户诊断数据；不提交密钥、环境转储、日志或缓存。不得将个人配置或诊断数据复制到生成项目。
 - 保留用户已有修改，同一 checkout 串行修改，只格式化授权范围。Git 写入失败先只读检查，不借机 reset、clean 或强推。
 - 以实际命令和结果支撑交付声明；无法运行的检查说明原因。配置存在、启动成功或 mock 不替代真实验收，交叉编译不代表 macOS/Windows 原生运行通过。

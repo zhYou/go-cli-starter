@@ -58,17 +58,17 @@ Go 工具链、应用依赖和 Go 开发工具属于三个不同范围：
 
 常用关系如下：
 
-| 工具         | 归属             | 直接消费者                                                                                                         |
-| ------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Go           | 项目 mise 工具   | 构建、测试、`go run ./tools/...`、源码安装                                                                         |
-| gopls        | 项目 mise 工具   | 当前 checkout 的 Go CLI 查询                                                                                       |
-| govulncheck  | 项目 mise 工具   | 本地 security 任务和发布前漏洞扫描                                                                                 |
-| GoReleaser   | 项目 mise 工具   | 本地 snapshot、归档验收和人工发布                                                                                  |
-| Syft         | 项目 mise 工具   | GoReleaser 发布流程中的 SBOM                                                                                       |
-| Node.js      | 项目 mise 工具   | npx 和 Markdown 文本检查                                                                                           |
-| Python 与 uv | 项目 mise 工具   | uvx 入口和文本检查                                                                                                 |
-| gh           | 用户工具         | Issue、PR 查询或人工发布管理                                                                                       |
-| rg           | 用户工具（可选） | 精确文本检索：优先用宿主 `rg`，缺失时通过 `mise` 提供（不写入 `mise.toml` 或 `doctor`），均不可用时回退 `git grep` |
+| 工具         | 归属             | 直接消费者                                                                                                                                     |
+| ------------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Go           | 项目 mise 工具   | 构建、测试、`go run ./tools/...`、源码安装                                                                                                     |
+| gopls        | 项目 mise 工具   | 当前 checkout 的 Go CLI 查询                                                                                                                   |
+| govulncheck  | 项目 mise 工具   | 本地 security 任务和发布前漏洞扫描                                                                                                             |
+| GoReleaser   | 项目 mise 工具   | 本地 snapshot、归档验收和人工发布                                                                                                              |
+| Syft         | 项目 mise 工具   | GoReleaser 发布流程中的 SBOM                                                                                                                   |
+| Node.js      | 项目 mise 工具   | npx 和 Markdown 文本检查                                                                                                                       |
+| Python 与 uv | 项目 mise 工具   | uvx 入口和文本检查                                                                                                                             |
+| gh           | 用户工具         | Issue、PR 查询或人工发布管理                                                                                                                   |
+| rg           | 用户工具（可选） | 精确文本检索：优先使用宿主 `rg`，缺失时复用用户经 `mise` 安装的 `rg`（不写入项目 `mise.toml` 或 `doctor` 必需清单），均不可用时回退 `git grep` |
 
 ## 本地验证映射
 

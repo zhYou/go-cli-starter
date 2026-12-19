@@ -24,7 +24,7 @@
 
 GitHub 不运行远端 CI、安全扫描或发布工作流；验证命令在本地执行。`mise run ci` 是完整本地验证入口，依次执行 `doctor`、`check`、`test:race`、`test:fuzz`、`test:bench`、`release:check` 和 `security`；各任务也可单独运行。
 日常改动按[验证矩阵](development.md#实现与检查)分级执行：纯文字改动运行 `lint:text`、`lint:links` 与 `git diff --check`；
-常规 Go/测试/配置改动运行 `check` 与 `test:race`；工具链升级、打包发布改动或发版终验运行完整 `mise run ci`。
+常规 Go/测试/配置改动运行 `check` 与 `test:race`（`go.mod`/`go.sum` 依赖变更另运行 `security`）；工具链或 Go 版本升级、打包发布改动或发版终验运行完整 `mise run ci`。
 
 `mise run check` 包含 `lint`（含 `lint:links`）、测试、vet、模块元数据、构建、机器契约和模板副本验收；`mise run doctor` 检查环境与固定工具版本；
 `test:race`、`test:fuzz`、`test:bench` 分别执行竞态测试、短时 fuzz 和 benchmark；`security` 联网扫描 Go 漏洞；
