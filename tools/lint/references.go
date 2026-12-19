@@ -17,7 +17,7 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
-// checkDiagnosticReferences 检查当前构建上下文内生产代码的常量诊断消息引用。
+// checkDiagnosticReferences 检查当前构建上下文内生产代码的常量诊断与 Localizer 消息引用。
 // 动态值交由领域测试验证；省略 Code 的归一化包装不引入消息引用。
 func checkDiagnosticReferences(ctx context.Context, root string, ids map[string]bool) error {
 	if err := ctx.Err(); err != nil {
@@ -58,6 +58,8 @@ func checkDiagnosticReferences(ctx context.Context, root string, ids map[string]
 	if err := errors.Join(problems...); err != nil {
 		return fmt.Errorf("加载诊断引用源码：%w", err)
 	}
+	faultPath := module + "/internal/base/fault"
+	messagesPath := module + "/internal/base/messages"
 	var references []diagnosticReference
 	for _, pkg := range loaded {
 		for _, file := range pkg.Syntax {
@@ -66,7 +68,7 @@ func checkDiagnosticReferences(ctx context.Context, root string, ids map[string]
 			}
 			references = append(
 				references,
-				collectDiagnosticReferences(pkg.Fset, pkg.TypesInfo, file, module+"/internal/base/fault")...)
+				collectDiagnosticReferences(pkg.Fset, pkg.TypesInfo, file, faultPath, messagesPath)...)
 		}
 	}
 	slices.SortFunc(references, func(a, b diagnosticReference) int {
@@ -86,14 +88,18 @@ func checkDiagnosticReferences(ctx context.Context, root string, ids map[string]
 		if err != nil {
 			return err
 		}
+		subject := reference.owner + ".Code"
+		if strings.HasPrefix(reference.owner, "Localizer.") {
+			subject = reference.owner
+		}
 		problems = append(
 			problems,
 			fmt.Errorf(
-				"%s:%d:%d: DIAG001：%s.Code 引用消息 %q 不存在，请同时补齐双语消息目录",
+				"%s:%d:%d: DIAG001：%s 引用消息 %q 不存在，请同时补齐双语消息目录",
 				filepath.ToSlash(path),
 				reference.position.Line,
 				reference.position.Column,
-				reference.owner,
+				subject,
 				reference.id,
 			),
 		)
@@ -114,6 +120,7 @@ func collectDiagnosticReferences(
 	info *types.Info,
 	file *ast.File,
 	faultPath string,
+	messagesPath string,
 ) []diagnosticReference {
 	var references []diagnosticReference
 	record := func(owner string, expr ast.Expr) {
@@ -158,10 +165,57 @@ func collectDiagnosticReferences(
 					record(owner, current.Rhs[i])
 				}
 			}
+		case *ast.CallExpr:
+			selector, ok := ast.Unparen(current.Fun).(*ast.SelectorExpr)
+			if !ok {
+				break
+			}
+			owner, argIndex := localizerCallTarget(info.Selections[selector], messagesPath)
+			if owner != "" && argIndex < len(current.Args) {
+				record(owner, current.Args[argIndex])
+			}
 		}
 		return true
 	})
 	return references
+}
+
+// localizerCallTarget 识别 (*messages.Localizer).Format/Text 的方法调用与方法表达式，返回规则标识与消息 ID 参数下标。
+func localizerCallTarget(selection *types.Selection, messagesPath string) (string, int) {
+	if selection == nil {
+		return "", -1
+	}
+	var argIndex int
+	switch selection.Kind() {
+	case types.MethodVal:
+		argIndex = 0
+	case types.MethodExpr:
+		argIndex = 1
+	default:
+		return "", -1
+	}
+	fn, ok := selection.Obj().(*types.Func)
+	if !ok {
+		return "", -1
+	}
+	name := fn.Name()
+	if name != "Format" && name != "Text" {
+		return "", -1
+	}
+	sig, ok := fn.Type().(*types.Signature)
+	if !ok || sig.Recv() == nil {
+		return "", -1
+	}
+	recv := types.Unalias(sig.Recv().Type())
+	if pointer, ok := recv.(*types.Pointer); ok {
+		recv = types.Unalias(pointer.Elem())
+	}
+	named, ok := recv.(*types.Named)
+	if !ok || named.Obj().Pkg() == nil || named.Obj().Pkg().Path() != messagesPath ||
+		named.Obj().Name() != "Localizer" {
+		return "", -1
+	}
+	return "Localizer." + name, argIndex
 }
 
 func diagnosticOwner(t types.Type, faultPath string) string {

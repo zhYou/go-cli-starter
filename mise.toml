@@ -53,7 +53,7 @@ run = "go run ./tools/build"
 # lint 检查当前源码、资源和声明；lint:test 验证规则自身，只纳入 check。
 [tasks.lint]
 description = "只读检查格式、源码、双语资源、配置、包文档和版本声明"
-depends = ["lint:i18n", "lint:config", "lint:doc", "lint:style", "lint:versions", "lint:text"]
+depends = ["lint:i18n", "lint:config", "lint:doc", "lint:style", "lint:versions", "lint:links", "lint:text"]
 run = ["golangci-lint fmt --diff --color=never", "golangci-lint run --allow-serial-runners"]
 
 [tasks."lint:i18n"]
@@ -75,6 +75,10 @@ run = "go run ./tools/lint style"
 [tasks."lint:versions"]
 description = "检查工具、模块和文档的版本声明一致性"
 run = "go run ./tools/lint versions"
+
+[tasks."lint:links"]
+description = "检查受控 Markdown 文档的本地相对链接与标题锚点"
+run = "go run ./tools/lint links"
 
 [tasks."lint:test"]
 description = "用违规和合规 fixture 验证静态规则自身是否生效"

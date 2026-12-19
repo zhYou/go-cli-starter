@@ -22,12 +22,13 @@
 
 ## 本地验证与验收证据
 
-GitHub 不运行远端 CI、安全扫描或发布工作流；验证命令在本地执行。`mise run ci` 是完整本地验证入口，
-依次执行 doctor、check、test:race、test:fuzz、test:bench、release:check 和 security；各任务也可单独运行。
+GitHub 不运行远端 CI、安全扫描或发布工作流；验证命令在本地执行。`mise run ci` 是完整本地验证入口，依次执行 `doctor`、`check`、`test:race`、`test:fuzz`、`test:bench`、`release:check` 和 `security`；各任务也可单独运行。
+日常改动按[验证矩阵](development.md#实现与检查)分级执行：纯文字改动运行 `lint:text`、`lint:links` 与 `git diff --check`；
+常规 Go/测试/配置改动运行 `check` 与 `test:race`（`go.mod`/`go.sum` 依赖变更另运行 `security`）；工具链或 Go 版本升级、打包发布改动或发版终验运行完整 `mise run ci`。
 
-`mise run check` 包含 lint、测试、vet、模块元数据、构建、机器契约和模板副本验收；`mise run doctor` 检查环境与固定工具版本；
+`mise run check` 包含 `lint`（含 `lint:links`）、测试、vet、模块元数据、构建、机器契约和模板副本验收；`mise run doctor` 检查环境与固定工具版本；
 `test:race`、`test:fuzz`、`test:bench` 分别执行竞态测试、短时 fuzz 和 benchmark；`security` 联网扫描 Go 漏洞；
-`release:check` 生成六目标 snapshot 并运行 release:verify。npx/uvx 工具可在用户外部缓存按需准备，缓存命中不跳过检查。
+`release:check` 生成六目标 snapshot 并运行 `release:verify`。缓存与按需下载边界见[工具链边界](toolchain.md)。
 
 契约比较在本地按交付基线显式执行：`mise run contract:check -- --against <基线>`；`check` 内已包含无基线契约检查。
 交付前应在最终工作区运行完整验证，失败项不得以配置存在或启动成功替代。
@@ -58,6 +59,39 @@ release:verify 核对版本、HEAD、归档清单和字节，使用隔离 mise �
 目标仓库须先配置自己的 GitHub origin。模板不包含远端发布或来源证明工作流；本地 snapshot 和校验结果由维护者人工分发。
 解包前可在归档所在目录用 `sha256sum -c checksums.txt` 或 macOS 的 `shasum -a 256 -c checksums.txt` 核对摘要。
 SPDX 描述构建依赖，不等于许可证合规结论；目标项目自行选择许可证。
+
+## 安装发布程序
+
+源码安装入口是 `go install <module>/cmd/<name>@<version>`，安装产物与命令目录同名。
+直接解包前先核对同一发布批次的 `checksums.txt` 和 SPDX。发布程序本身无需 mise/Go。
+应用 HOME 只存运行数据，独立于 `go install`、解包或 mise 的二进制安装目录。
+
+若用 mise 管理，参照其 [HTTP 后端](https://mise.jdx.dev/dev-tools/backends/http.html)，
+把下列占位符替换为选定版本、目标归档固定 URL 和该归档的真实最终 SHA-256，再显式安装。
+本地归档可使用绝对 `file:///...` URL；每个目标归档的摘要分别填写，不要复用：
+
+```toml
+[settings]
+auto_install = false
+exec_auto_install = false
+
+[tools."http:mycli"]
+version = "<version>"
+url = "<fixed-release-archive-url>"
+checksum = "sha256:<archive-sha256>"
+```
+
+```sh
+mise install http:mycli@<version>
+mise which mycli
+MYCLI_HOME="$(mktemp -d)" mise exec -- mycli version --json
+```
+
+安装 URL 的 version 只是选择标签，不能替代实际二进制 version/commit 验证。
+`release:verify` 先核对六目标归档和 SPDX 最终清单，再在两个独立 mise data/cache 中验证错 SHA 明确失败与
+正确 SHA 安装成功，解析绝对安装路径并运行 version/commit/help/schema/TOML。归档必须属于最终清单、
+版本一致且 `metadata.commit` 等于当前 HEAD；发布验收在最终提交后生成 snapshot，后续提交须重建，旧产物会被拒绝。
+以上占位安装示例是人工部署流程；自动验收使用实际 URL 和摘要，不会修改全局 mise 配置。
 
 ## 诊断排查
 

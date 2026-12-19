@@ -133,3 +133,85 @@ func TestI18nTaskRejectsUntranslatedReference(t *testing.T) {
 	t.Chdir(root)
 	require.ErrorContains(t, run([]string{"i18n"}), "missing.from.both")
 }
+
+func TestLocalizerReferences(t *testing.T) {
+	tests := []struct {
+		name    string
+		body    string
+		missing string
+		owner   string
+	}{
+		{
+			name: "format known",
+			body: `func use(l *m.Localizer) { _, _ = l.Format("known", m.FormatOptions{}) }`,
+		},
+		{
+			name:    "format missing literal",
+			body:    `func use(l *m.Localizer) { _, _ = l.Format("missing.format", m.FormatOptions{}) }`,
+			missing: "missing.format",
+			owner:   "Localizer.Format",
+		},
+		{
+			name:    "text missing literal",
+			body:    `func use(l *m.Localizer) { _ = l.Text("missing.text", nil) }`,
+			missing: "missing.text",
+			owner:   "Localizer.Text",
+		},
+		{
+			name:    "format missing constant expression",
+			body:    `const prefix = "miss."; func use(l *m.Localizer) { _, _ = l.Format(prefix+"expr", m.FormatOptions{}) }`,
+			missing: "miss.expr",
+			owner:   "Localizer.Format",
+		},
+		{
+			name:    "text empty constant",
+			body:    `func use(l *m.Localizer) { _ = l.Text("", nil) }`,
+			missing: `""`,
+			owner:   "Localizer.Text",
+		},
+		{
+			name:    "type alias",
+			body:    `type L = m.Localizer; func use(l *L) { _ = l.Text("alias.missing", nil) }`,
+			missing: "alias.missing",
+			owner:   "Localizer.Text",
+		},
+		{
+			name:    "promoted receiver",
+			body:    `type W struct { *m.Localizer }; func use(w W) { _, _ = w.Format("promoted.missing", m.FormatOptions{}) }`,
+			missing: "promoted.missing",
+			owner:   "Localizer.Format",
+		},
+		{
+			name:    "method expression",
+			body:    `func use(l *m.Localizer) { _, _ = (*m.Localizer).Format(l, "expr.missing", m.FormatOptions{}) }`,
+			missing: "expr.missing",
+			owner:   "Localizer.Format",
+		},
+		{
+			name: "dynamic id skipped",
+			body: `func use(l *m.Localizer, key string) { _ = l.Text("prefix."+key, nil) }`,
+		},
+		{
+			name: "unrelated type skipped",
+			body: `type Other struct{}; func (Other) Format(string) {}; func (Other) Text(string) {}; func use(o Other) { o.Format("x"); o.Text("y") }; var _ *m.Localizer`,
+		},
+		{
+			name: "shadowed embedded method skipped",
+			body: `type W struct { *m.Localizer }; func (W) Text(string) {}; func use(w W) { w.Text("shadowed") }`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := localizerProject(t, tt.body)
+			err := checkDiagnosticReferences(t.Context(), root, map[string]bool{"known": true})
+			if tt.missing == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.ErrorContains(t, err, tt.owner)
+			require.ErrorContains(t, err, tt.missing)
+			require.Contains(t, err.Error(), "internal/feature/feature.go:")
+			require.NotContains(t, err.Error(), root)
+		})
+	}
+}
